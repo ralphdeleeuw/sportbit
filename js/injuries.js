@@ -234,3 +234,71 @@
       });
     }
 
+
+    // ── Thuistraining: blessure-limieten ─────────────────────────────────────
+    // Gespiegeld van injuries.py (home_workout_injury_limits / injuries_key) — synchroon houden.
+    const HW_INJURY_GROUPS = {
+      push:  /schouder|shoulder|rotator|pols|wrist|elleboog|elbow|borst|chest|\bpec|tricep|\barm|\bhand|push.?up|opdruk/,
+      situp: /(^|[^e])rug|\bback\b|lumba|hernia|\bbuik|abdom|\bcore\b|\bnek\b|neck|stuit|sit.?up|heupbuiger|hip.?flexor|\blies|groin/,
+      squat: /knie|knee|heup|\bhip|enkel|ankle|\blies|groin|quad|hamstring|\bbil\b|glute|kuit|calf|achilles|menisc|patell|(^|[^e])rug|\bback\b|lumba|squat|lunge|\bbeen\b|\bbenen\b|\bleg\b|\bvoet|\bfoot|scheen|shin/,
+    };
+    const HW_INJURY_MOVES = { push: /push.?up|opdruk/, situp: /sit.?up|crunch/, squat: /squat|lunge/ };
+    const HW_INJURY_ALT = {
+      push: 'glute bridges of dead bugs',
+      situp: 'bird-dog of glute bridges',
+      squat: 'glute bridges binnen pijnvrij bereik',
+    };
+    const HW_INJURY_MOB_EXCLUDE = {
+      push: ['mob_chest', 'mob_shoulder', 'mob_wrist', 'mob_lat'],
+      situp: ['mob_t_spine'],
+      squat: ['mob_pigeon', 'mob_quad', 'mob_ankle'],
+    };
+
+    function _injuryFactor(inj) {
+      if (_isWorsened(inj) || inj.severity === 'ernstig') return inj.status === 'herstellend' ? 0.5 : 0;
+      let base = ({ licht: 0.7, matig: 0.5 })[inj.severity] ?? 0.5;
+      if (inj.status === 'herstellend') base = Math.min(1, Math.round((base + 0.2) * 100) / 100);
+      return base;
+    }
+
+    function getActiveInjuries() {
+      return getInjuries().filter(i => i.status !== 'hersteld');
+    }
+
+    // {push|situp|squat: {factor, areas, alternative}, excludeMobility: Set}
+    function homeWorkoutInjuryLimits() {
+      const limits = { excludeMobility: new Set() };
+      for (const inj of getActiveInjuries()) {
+        const avoidText = inj.avoid.join(' ').toLowerCase();
+        const text = [inj.area, inj.description, avoidText, inj.notes].join(' ').toLowerCase();
+        const factor = _injuryFactor(inj);
+        for (const group of Object.keys(HW_INJURY_GROUPS)) {
+          if (!HW_INJURY_GROUPS[group].test(text)) continue;
+          const f = HW_INJURY_MOVES[group].test(avoidText) ? 0 : factor;
+          const cur = limits[group];
+          if (!cur || f < cur.factor) limits[group] = { factor: f, areas: [inj.area], alternative: HW_INJURY_ALT[group] };
+          else if (!cur.areas.includes(inj.area)) cur.areas.push(inj.area);
+          if (factor === 0) HW_INJURY_MOB_EXCLUDE[group].forEach(id => limits.excludeMobility.add(id));
+        }
+      }
+      return limits;
+    }
+
+    function hwInjuryCap(base, lim) {
+      return lim.factor === 0 ? 0 : Math.max(1, Math.round(base * lim.factor));
+    }
+
+    function hwInjuryNote(lim) {
+      const areas = lim.areas.join(', ');
+      return lim.factor === 0
+        ? `Overslaan (${areas}) — doe ${lim.alternative}`
+        : `Teruggeschaald vanwege ${areas} — stop bij pijn`;
+    }
+
+    function injuriesKey() {
+      // Python sorteert strings op codepoint; JS sort() zonder comparator doet hetzelfde (UTF-16, gelijk voor BMP)
+      return getActiveInjuries()
+        .map(i => [i.area, i.severity, i.status, i.worsened_on, i.improved_on].join('|'))
+        .sort()
+        .join(';');
+    }

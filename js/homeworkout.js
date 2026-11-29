@@ -7,7 +7,11 @@
       const isDone        = entry && (entry.exercises_done || []).length > 0;
       const existingNotes = entry ? (entry.notes || '') : '';
       const doneMobility  = entry ? (entry.mobility_done || []) : [];
-      const aiPlan        = (homeWorkoutPlan?.date === todayStr) ? homeWorkoutPlan : null;
+      // AI-plan alleen gebruiken als het met de huidige blessures is gemaakt; anders
+      // valt de kaart terug op het regelschema (dat blessures wél direct meeneemt).
+      const planForToday  = (homeWorkoutPlan?.date === todayStr) ? homeWorkoutPlan : null;
+      const injuryStale   = !!planForToday && (planForToday.injuries_key ?? '') !== injuriesKey();
+      const aiPlan        = injuryStale ? null : planForToday;
       let fallbackAdjNotes   = [];
       let fallbackRecBanners = [];
 
@@ -16,7 +20,7 @@
 
       if (aiPlan) {
         exerciseRowsArr = aiPlan.exercises.map(ex => {
-          const repsLabel = ex.sets > 1 ? `${ex.sets}×${ex.reps} reps` : `${ex.reps} reps`;
+          const repsLabel = ex.reps === 0 ? 'overslaan' : ex.sets > 1 ? `${ex.sets}×${ex.reps} reps` : `${ex.reps} reps`;
           const isChecked = entry ? (entry.exercises_done || []).includes(ex.id) : false;
           const hasNote   = !!ex.adaptation_note;
           return `<label class="hw-exercise-row${isChecked ? ' checked' : ''}">
@@ -35,7 +39,7 @@
         });
         // Voeg squat-rij in na positie 2 (na pushup_2, voor pushup_3)
         const sq        = aiPlan.squat;
-        const sqLabel   = sq.sets > 1 ? `${sq.sets}×${sq.reps} reps` : `${sq.reps} reps`;
+        const sqLabel   = sq.reps === 0 ? 'overslaan' : sq.sets > 1 ? `${sq.sets}×${sq.reps} reps` : `${sq.reps} reps`;
         const sqChecked = entry ? (entry.exercises_done || []).includes('squat') : false;
         exerciseRowsArr.splice(3, 0, `<label class="hw-exercise-row${sqChecked ? ' checked' : ''}">
           <input type="checkbox" id="hwex-squat" value="squat"${sqChecked ? ' checked' : ''}
@@ -59,8 +63,10 @@
           const name      = isSquat ? escapeHtml(squat.label) : escapeHtml(ex.name);
           const sub       = isSquat && squat.sub ? `<span class="hw-exercise-sub">${escapeHtml(squat.sub)}</span>` : '';
           const repsNum   = isSquat ? mods.squatReps : ex.reps;
-          const repsLabel = isSquat && mods.squatSets > 1 ? `${mods.squatSets}×${repsNum} reps` : `${repsNum} reps`;
+          const repsLabel = repsNum === 0 ? 'overslaan'
+            : isSquat && mods.squatSets > 1 ? `${mods.squatSets}×${repsNum} reps` : `${repsNum} reps`;
           const adjusted  = isSquat ? (mods.squatReps !== squat.reps) : !!ex.adjusted;
+          const injNote   = isSquat ? mods.squatNote : ex.injury_note;
           const isChecked = entry ? (entry.exercises_done || []).includes(ex.id) : false;
           return `<label class="hw-exercise-row${isChecked ? ' checked' : ''}">
           <input type="checkbox" id="hwex-${ex.id}" value="${ex.id}"${isChecked ? ' checked' : ''}
@@ -69,6 +75,7 @@
             <div class="hw-exercise-left">
               <span class="hw-exercise-name">${name}</span>
               ${sub}
+              ${injNote ? `<span class="hw-exercise-sub hw-ai-note">${escapeHtml(injNote)}</span>` : ''}
             </div>
             <div class="hw-reps-block${adjusted ? ' adjusted' : ''}">
               <span class="hw-reps-num">${repsLabel}</span>
@@ -99,6 +106,9 @@
         adjBanner = fallbackAdjNotes.length
           ? `<div class="hw-adj-banner">${fallbackAdjNotes.map(n => `<span>↓ ${escapeHtml(n)}</span>`).join('')}</div>`
           : '';
+        if (injuryStale) {
+          fallbackRecBanners.unshift('Blessures gewijzigd na het AI-plan — dit schema houdt er al rekening mee; genereer opnieuw voor een AI-plan');
+        }
         recBanner = fallbackRecBanners.length
           ? `<div class="hw-recommendations">${fallbackRecBanners.map(r => `<span>💡 ${escapeHtml(r)}</span>`).join('')}</div>`
           : '';

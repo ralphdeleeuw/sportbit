@@ -31,7 +31,8 @@ import anthropic
 
 import notify
 from gist_utils import load_gist, patch_gist
-from injuries import format_injuries_prompt, parse_injuries
+from injuries import (format_injuries_prompt, home_workout_injury_limits, injuries_key,
+                      parse_injuries)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -195,9 +196,27 @@ def _build_context(data: dict, target: date, week: int, squat: dict) -> str:
     )
 
     # ── Actieve blessures (health_input.json) ─────────────────────────────────
-    injury_block = format_injuries_prompt(parse_injuries(data.get("health_input")), lang="nl")
+    injuries = parse_injuries(data.get("health_input"))
+    injury_block = format_injuries_prompt(injuries, lang="nl")
     if injury_block:
         sections.append(injury_block.strip())
+        limits = home_workout_injury_limits(injuries)
+        lim_lines = []
+        for group, label in (("push", "Pushups"), ("situp", "Sit-ups"), ("squat", "Squat")):
+            lim = limits.get(group)
+            if not lim:
+                continue
+            if lim["factor"] == 0:
+                lim_lines.append(f"  {label}: OVERSLAAN (reps 0) vanwege {', '.join(lim['areas'])} "
+                                 f"— alternatief: {lim['alternative']}")
+            else:
+                lim_lines.append(f"  {label}: maximaal {round(lim['factor'] * 100)}% van de normale reps "
+                                 f"vanwege {', '.join(lim['areas'])}")
+        if limits["exclude_mobility"]:
+            lim_lines.append("  Mobiliteit NIET kiezen: " + ", ".join(sorted(limits["exclude_mobility"])))
+        if lim_lines:
+            sections.append("HARDE BLESSURE-LIMIETEN thuistraining (worden na generatie afgedwongen):\n"
+                            + "\n".join(lim_lines))
 
     # ── Wellness afgelopen 7 dagen ─────────────────────────────────────────────
     wellness: dict = data["wellness"]
@@ -442,9 +461,10 @@ Regels voor de squat:
 Jouw taak: pas de reps en mobility aan op basis van alle beschikbare data.
 
 AANPASSINGSRICHTLIJNEN:
-- ACTIEVE BLESSURE (blok "ACTIEVE BLESSURES" in de context) → dit gaat vóór alles. De vaste oefeningen liggen
-  vast, maar verlaag de reps van elke oefening die het aangedane gebied belast fors (of tot een pijnvrij minimum)
-  en zet in "adaptation_note" welk pijnvrij alternatief hij in plaats daarvan kan doen. Kies mobiliteit die de
+- ACTIEVE BLESSURE (blok "ACTIEVE BLESSURES" in de context) → dit gaat vóór alles. Houd je exact aan het blok
+  "HARDE BLESSURE-LIMIETEN": een oefening met OVERSLAAN krijgt reps 0, anders nooit boven het genoemde
+  percentage. Zet in "adaptation_note" (pushups/sit-ups) of "note" (squat) welk pijnvrij alternatief hij doet.
+  Ook bij een blessure die niet in de limieten staat: verlaag de reps van elke oefening die het gebied belast. Kies mobiliteit die de
   blessure ondersteunt en nooit provoceert. Benoem de blessure-aanpassing in de "coaching_note".
 - Lage HRV (<35ms of <75% van gebruikelijk) of slechte slaap (<6u) → schakel terug naar 60-70% van de normale reps
 - Hoge TSB (positief, goed uitgerust) → overweeg de volle reps of zelfs net iets meer
@@ -496,6 +516,57 @@ OUTPUT FORMAT — stuur ALLEEN dit JSON-object, geen markdown, geen proza buiten
 
 Gebruik priority 2 voor de meest urgente/aanbevolen oefeningen (maximaal 3), priority 1 voor de rest.
 """
+
+
+# ── Blessure-limieten afdwingen ────────────────────────────────────────────────
+
+_BASE_REPS = {"pushup_1": 12, "pushup_2": 12, "pushup_3": 12, "situp": 25}
+_GROUP_OF = {"pushup_1": "push", "pushup_2": "push", "pushup_3": "push", "situp": "situp"}
+
+
+def _cap(reps, base: int, lim: dict | None) -> tuple[int, bool]:
+    try:
+        reps = int(reps)
+    except (TypeError, ValueError):
+        reps = base
+    if not lim:
+        return reps, False
+    cap = 0 if lim["factor"] == 0 else max(1, round(base * lim["factor"]))
+    return (cap, True) if reps > cap else (reps, False)
+
+
+def _injury_note(lim: dict) -> str:
+    areas = ", ".join(lim["areas"])
+    if lim["factor"] == 0:
+        return f"Overslaan ({areas}) — doe {lim['alternative']}"
+    return f"Teruggeschaald vanwege {areas} — stop bij pijn"
+
+
+def _enforce_injury_limits(plan: dict, injuries: list[dict], squat: dict) -> None:
+    """Haiku volgt de blessure-instructie niet altijd: dwing de limieten hard af."""
+    limits = home_workout_injury_limits(injuries)
+    for ex in plan.get("exercises") or []:
+        group = _GROUP_OF.get(ex.get("id"))
+        lim = limits.get(group) if group else None
+        new, changed = _cap(ex.get("reps"), _BASE_REPS[ex["id"]], lim)
+        ex["reps"] = new
+        if lim and (changed or not ex.get("adaptation_note")):
+            ex["adaptation_note"] = _injury_note(lim)
+    sq = plan.get("squat")
+    if isinstance(sq, dict) and limits.get("squat"):
+        lim = limits["squat"]
+        new, changed = _cap(sq.get("reps"), squat["reps"], lim)
+        sq["reps"] = new
+        if changed or not sq.get("note"):
+            sq["note"] = _injury_note(lim)
+    excl = limits["exclude_mobility"]
+    if excl and isinstance(plan.get("mobility"), list):
+        plan["mobility"] = [m for m in plan["mobility"] if m.get("id") not in excl]
+    if limits.keys() - {"exclude_mobility"}:
+        areas = sorted({a for g, l in limits.items() if g != "exclude_mobility" for a in l["areas"]})
+        note = plan.get("coaching_note") or ""
+        if not any(a.lower() in note.lower() for a in areas):
+            plan["coaching_note"] = (f"Aangepast voor blessure ({', '.join(areas)}). " + note).strip()
 
 
 # ── Claude aanroepen ───────────────────────────────────────────────────────────
@@ -551,6 +622,7 @@ def main() -> int:
 
     files = load_gist(gist_id, token)
     data = _load_fitness_data(files)
+    injuries = parse_injuries(data.get("health_input"))
     context = _build_context(data, target, week, squat)
 
     log.info("Context opgebouwd (%d tekens)", len(context))
@@ -558,6 +630,9 @@ def main() -> int:
     plan = _call_claude(context, squat, target)
     if not plan:
         return 1
+
+    _enforce_injury_limits(plan, injuries, squat)
+    plan["injuries_key"] = injuries_key(injuries)
 
     # Zorg dat datum en generated_at altijd correct zijn
     plan["date"] = target.isoformat()
