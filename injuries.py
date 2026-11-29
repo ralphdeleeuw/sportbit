@@ -266,3 +266,91 @@ def injuries_from_gist_files(files: dict, include_resolved: bool = False) -> lis
         return parse_injuries(json.loads(raw) if raw else {}, include_resolved)
     except (ValueError, TypeError):
         return []
+
+
+# ── Thuistraining: deterministische blessure-limieten ─────────────────────────
+# Gespiegeld in js/injuries.js (homeWorkoutInjuryLimits) — houd beide synchroon.
+# Groep → regex op area/omschrijving/vermijden/notitie (lowercase).
+import re as _re  # noqa: E402
+
+HOME_WORKOUT_GROUPS = {
+    "push": _re.compile(
+        r"schouder|shoulder|rotator|pols|wrist|elleboog|elbow|borst|chest|\bpec|tricep"
+        r"|\barm|\bhand|push.?up|opdruk"),
+    "situp": _re.compile(
+        r"(^|[^e])rug|\bback\b|lumba|hernia|\bbuik|abdom|\bcore\b|\bnek\b|neck|stuit"
+        r"|sit.?up|heupbuiger|hip.?flexor|\blies|groin"),
+    "squat": _re.compile(
+        r"knie|knee|heup|\bhip|enkel|ankle|\blies|groin|quad|hamstring|\bbil\b|glute"
+        r"|kuit|calf|achilles|menisc|patell|(^|[^e])rug|\bback\b|lumba|squat|lunge"
+        r"|\bbeen\b|\bbenen\b|\bleg\b|\bvoet|\bfoot|scheen|shin"),
+}
+HOME_WORKOUT_ALTERNATIVES = {
+    "push": "glute bridges of dead bugs",
+    "situp": "bird-dog of glute bridges",
+    "squat": "glute bridges binnen pijnvrij bereik",
+}
+# De oefening zelf (voor de "vermijden"-lijst)
+_HOME_WORKOUT_MOVES = {
+    "push": _re.compile(r"push.?up|opdruk"),
+    "situp": _re.compile(r"sit.?up|crunch"),
+    "squat": _re.compile(r"squat|lunge"),
+}
+# Mobiliteit die bij een ernstige/verergerde blessure in die groep wordt weggelaten
+HOME_WORKOUT_MOBILITY_EXCLUDE = {
+    "push": {"mob_chest", "mob_shoulder", "mob_wrist", "mob_lat"},
+    "situp": {"mob_t_spine"},
+    "squat": {"mob_pigeon", "mob_quad", "mob_ankle"},
+}
+
+
+def _injury_factor(inj: dict) -> float:
+    """Fractie van de normale reps die nog mag (0 = overslaan)."""
+    if is_worsened(inj) or inj.get("severity") == "ernstig":
+        return 0.0 if inj.get("status") != "herstellend" else 0.5
+    base = {"licht": 0.7, "matig": 0.5}.get(inj.get("severity") or "", 0.5)
+    if inj.get("status") == "herstellend":
+        base = min(1.0, round(base + 0.2, 2))
+    return base
+
+
+def home_workout_injury_limits(injuries: list[dict]) -> dict:
+    """Per oefengroep (push/situp/squat) de strengste limiet uit de actieve blessures.
+
+    Returns {groep: {"factor": float, "areas": [str], "alternative": str}} plus
+    "exclude_mobility": set met mobility-id's.
+    """
+    limits: dict = {}
+    exclude: set[str] = set()
+    for inj in injuries or []:
+        if inj.get("status") == "hersteld":
+            continue
+        text = " ".join([inj.get("area", ""), inj.get("description", ""),
+                         " ".join(inj.get("avoid") or []), inj.get("notes", "")]).lower()
+        avoid_text = " ".join(inj.get("avoid") or []).lower()
+        factor = _injury_factor(inj)
+        for group, rx in HOME_WORKOUT_GROUPS.items():
+            if not rx.search(text):
+                continue
+            # Oefening expliciet onder "vermijden" → altijd overslaan
+            f = 0.0 if _HOME_WORKOUT_MOVES[group].search(avoid_text) else factor
+            cur = limits.get(group)
+            if cur is None or f < cur["factor"]:
+                limits[group] = {"factor": f, "areas": [inj["area"]],
+                                 "alternative": HOME_WORKOUT_ALTERNATIVES[group]}
+            elif inj["area"] not in cur["areas"]:
+                cur["areas"].append(inj["area"])
+            if factor == 0.0:  # ernstig/verergerd → ook gerelateerde mobiliteit weglaten
+                exclude |= HOME_WORKOUT_MOBILITY_EXCLUDE[group]
+    limits["exclude_mobility"] = exclude
+    return limits
+
+
+def injuries_key(injuries: list[dict]) -> str:
+    """Vingerafdruk van de actieve blessures — gespiegeld in js/injuries.js (injuriesKey)."""
+    rows = sorted(
+        "|".join([inj.get("area", ""), inj.get("severity", ""), inj.get("status", ""),
+                  inj.get("worsened_on", ""), inj.get("improved_on", "")])
+        for inj in injuries or [] if inj.get("status") != "hersteld"
+    )
+    return ";".join(rows)

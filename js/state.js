@@ -269,7 +269,25 @@
         });
       });
 
-      return { exercises, notes, squatReps, squatSets: squat.sets, recommendations };
+      // Blessures gaan vóór alles: harde limieten per oefengroep (zie injuries.js)
+      let squatNote = '';
+      const limits = homeWorkoutInjuryLimits();
+      exercises.forEach(e => {
+        const lim = e.variant_key ? null : limits[e.id.startsWith('pushup') ? 'push' : e.id === 'situp' ? 'situp' : ''];
+        if (!lim) return;
+        const base = HOME_WORKOUT.exercises.find(x => x.id === e.id).reps;
+        e.reps = Math.min(e.reps, hwInjuryCap(base, lim));
+        e.adjusted = true;
+        e.injury_note = hwInjuryNote(lim);
+      });
+      if (limits.squat) {
+        squatReps = Math.min(squatReps, hwInjuryCap(squat.reps, limits.squat));
+        squatNote = hwInjuryNote(limits.squat);
+      }
+      const injAreas = [...new Set(['push', 'situp', 'squat'].flatMap(g => limits[g]?.areas || []))];
+      if (injAreas.length) notes.unshift(`Aangepast voor blessure: ${injAreas.join(', ')}`);
+
+      return { exercises, notes, squatReps, squatSets: squat.sets, squatNote, recommendations };
     }
 
     function getRelevantMobility() {
@@ -290,7 +308,8 @@
       const relevant = scored.filter(m => m.matchCount > 0 || defaults.includes(m.id));
       const result   = relevant.length > 0 ? relevant : scored.filter(m => defaults.includes(m.id));
       result.sort((a, b) => b.priority - a.priority || b.matchCount - a.matchCount);
-      return result.slice(0, 6);
+      const excluded = homeWorkoutInjuryLimits().excludeMobility;
+      return result.filter(m => !excluded.has(m.id)).slice(0, 6);
     }
 
     function getMobilityDesc(id) {
