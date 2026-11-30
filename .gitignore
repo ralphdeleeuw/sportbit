@@ -3,3 +3,5 @@ __pycache__/
 .env
 fetch_events.sh
 fitness_context.md
+node_modules/
+.vercel/

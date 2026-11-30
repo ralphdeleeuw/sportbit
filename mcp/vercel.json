@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/:gist/mcp", "destination": "/api/mcp?gist=:gist" }
+  ],
+  "functions": {
+    "api/mcp.ts": { "maxDuration": 30 }
+  },
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."
+}
