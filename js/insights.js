@@ -379,7 +379,7 @@
       const r = await fetch(`https://api.github.com/gists/${currentGistId}`, { headers, cache: 'no-store' });
       if (!r.ok) throw new Error(`Gist laden mislukt: ${r.status}`);
       const gist = await r.json();
-      await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` });
+      await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
       const state = JSON.parse(gist.files['sportbit_state.json']?.content || '{}');
       state.vacations = mutate(Array.isArray(state.vacations) ? state.vacations : []);
       const p = await fetch(`https://api.github.com/gists/${currentGistId}`, {

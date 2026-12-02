@@ -200,6 +200,7 @@
         headers: { Authorization: `token ${token}` }
       });
       const gist = await resp.json();
+      await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
       let analysis = {};
       try { analysis = JSON.parse(gist.files['running_analysis.json']?.content || '{}'); } catch(e) {}
       const adj = (analysis.pending_adjustments || []).find(a => a.id === adjId);
@@ -404,6 +405,7 @@
         headers: { Authorization: `token ${token}` }
       });
       const gist = await resp.json();
+      await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
       let h = {};
       try { h = JSON.parse(gist.files['health_input.json']?.content || '{}'); } catch(e) {}
       Object.assign(h, updates);
@@ -484,6 +486,7 @@
         if (!token || !currentGistId) throw new Error('GitHub token vereist');
         const resp = await fetch(`https://api.github.com/gists/${currentGistId}`, { headers: { Authorization: `token ${token}` } });
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
         let h = {};
         try { h = JSON.parse(gist.files['health_input.json']?.content || '{}'); } catch(e) {}
         delete h.run_1; delete h.run_2; delete h.run_3;
@@ -540,6 +543,7 @@
         headers: { Authorization: `token ${token}` }
       });
       const gist = await resp.json();
+      await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
       let h = {};
       try { h = JSON.parse(gist.files['health_input.json']?.content || '{}'); } catch(e) {}
       h[sessionKey] = newDatetime;
@@ -627,6 +631,7 @@
           headers: { Authorization: `token ${token}` }
         });
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
         let plan = {};
         try { plan = JSON.parse(gist.files['running_plan.json']?.content || '{}'); } catch(e) {}
 
@@ -669,6 +674,7 @@
           headers: { Authorization: `token ${token}` }
         });
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
         let plan = {};
         try { plan = JSON.parse(gist.files['running_plan.json']?.content || '{}'); } catch(e) {}
 
@@ -703,6 +709,7 @@
           headers: { Authorization: `token ${token}` }
         });
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
 
         let h = {};
         try { h = JSON.parse(gist.files['health_input.json']?.content || '{}'); } catch(e) {}

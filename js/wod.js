@@ -20,7 +20,9 @@
     // onvolledige `content` die niet meer als JSON te parsen is. Zonder deze stap
     // verdwijnen bijvoorbeeld alle WOD's stilletjes uit de kaarten. Haal de
     // volledige inhoud in dat geval alsnog op via raw_url.
-    async function hydrateTruncatedFiles(gist, authHeaders) {
+    // strict=true: gooi een fout als een bestand niet volledig geladen kon worden,
+    // zodat schrijfacties nooit een afgekapt bestand terugschrijven.
+    async function hydrateTruncatedFiles(gist, authHeaders, strict = false) {
       const files = (gist && gist.files) || {};
       await Promise.all(Object.values(files).map(async f => {
         if (!f || !f.raw_url) return;
@@ -40,6 +42,10 @@
         }
         f._incomplete = true;
       }));
+      if (strict) {
+        const bad = Object.values(files).filter(f => f && f._incomplete).map(f => f.filename);
+        if (bad.length) throw new Error(`Gist-bestand niet volledig geladen: ${bad.join(', ')}`);
+      }
     }
 
     function parseGistFiles(gist) {
@@ -279,6 +285,7 @@
         });
         if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
 
         let entries = [];
         const existing = gist.files['workout_log.json'];
@@ -417,6 +424,7 @@
         });
         if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
         const stateRaw = gist.files['sportbit_state.json']?.content;
         if (!stateRaw) throw new Error('sportbit_state.json niet gevonden');
         const state = JSON.parse(stateRaw);
@@ -461,6 +469,7 @@
         });
         if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
         const stateRaw = gist.files['sportbit_state.json']?.content;
         if (!stateRaw) throw new Error('sportbit_state.json niet gevonden');
         const state = JSON.parse(stateRaw);
@@ -503,6 +512,7 @@
         });
         if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
         const stateRaw = gist.files['sportbit_state.json']?.content;
         if (!stateRaw) throw new Error('sportbit_state.json niet gevonden');
         const state = JSON.parse(stateRaw);
@@ -533,6 +543,7 @@
         { headers: { Authorization: `token ${token}` } });
       if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
       const gist = await resp.json();
+      await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
       const state = JSON.parse(gist.files['sportbit_state.json']?.content || '{}');
       state.exclusions = updatedExclusions;
       const patch = await fetch(`https://api.github.com/gists/${currentGistId}`, {

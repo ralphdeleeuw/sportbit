@@ -380,6 +380,7 @@
         });
         if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
 
         let events = [];
         const existing = gist.files['personal_events.json'];

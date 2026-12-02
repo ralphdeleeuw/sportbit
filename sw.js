@@ -1,4 +1,4 @@
-const CACHE = 'sportbit-v22';
+const CACHE = 'sportbit-v23';
 const ASSETS = [
   '/sportbit/',
   '/sportbit/index.html',
