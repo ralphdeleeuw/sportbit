@@ -218,6 +218,7 @@
         });
         if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
         const gist = await resp.json();
+        await hydrateTruncatedFiles(gist, { Authorization: `token ${token}` }, true);
 
         let entries = [];
         const existing = gist.files['home_workout_log.json'];
