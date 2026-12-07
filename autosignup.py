@@ -792,11 +792,24 @@ def send_weekly_summary(email: str, password: str, subdomain: str):
     today = datetime.now(AMS).date()
     day_names_nl = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"]
 
-    # Collect all registered events for the coming week by scanning every day.
-    # This captures both auto-scheduled registrations and manual sign-ups/cancellations.
+    # Het overzicht gaat over de week ma–zo na de zondag-run. GitHub start
+    # geplande runs soms uren te laat (gezien: zondag 18:03 → maandag 00:06);
+    # valt de run al op maandag, dan begint de week vandaag en niet morgen.
+    week_start = today if today.weekday() == 0 else today + timedelta(days=1)
+    week_days = [week_start + timedelta(days=i) for i in range(7)]
+
+    # Echte boekingen komen uit bookings-and-waitlists: de occurrenceUser-status
+    # in /users/me/occurrences is vaak leeg terwijl je wél ingeschreven bent.
+    try:
+        bookings = client.get_bookings()
+    except Exception as exc:
+        log.warning("Could not fetch bookings: %s", exc)
+        bookings = []
+    booked_ids = {b["id"] for b in bookings}
+
     registered_events = []
-    for offset in range(1, 8):
-        d = today + timedelta(days=offset)
+    seen_ids: set[str] = set()
+    for d in week_days:
         date_str = d.strftime("%Y-%m-%d")
         try:
             events = client.get_events(date_str)
@@ -804,17 +817,29 @@ def send_weekly_summary(email: str, password: str, subdomain: str):
             log.warning("Could not fetch events for %s: %s", date_str, exc)
             continue
         for event in events:
-            if not event.get("is_booked", False) and not event.get("is_on_waitlist", False):
+            event_id = str(event.get("id")) if event.get("id") is not None else None
+            booked = event.get("is_booked", False) or (event_id in booked_ids)
+            on_waitlist = event.get("is_on_waitlist", False)
+            if not booked and not on_waitlist:
                 continue
+            if event_id:
+                seen_ids.add(event_id)
             starts_at = event.get("starts_at", "")
             time_str = starts_at[11:16] if len(starts_at) > 15 else "?"
             title = event.get("name", "CrossFit WOD")
             available = event.get("available_slots", "?")
-            on_waitlist = event.get("is_on_waitlist", False)
-            status = "⏳ wachtlijst" if on_waitlist else "✅ ingeschreven"
-            day_name_nl = day_names_nl[d.weekday()]
-            spots_str = f"{available} vrij" if available != "?" else ""
-            registered_events.append((d, time_str, f"{day_name_nl} {d.strftime('%d/%m')} {time_str} — {title} ({spots_str}) {status}"))
+            status = "✅ ingeschreven" if booked else "⏳ wachtlijst"
+            spots_str = f" ({available} vrij)" if available != "?" else ""
+            registered_events.append((d, time_str, f"{day_names_nl[d.weekday()]} {d.strftime('%d/%m')} {time_str} — {title}{spots_str} {status}"))
+
+    # Boekingen die niet in het dagrooster terugkwamen toch tonen.
+    week_dates = {d.strftime("%Y-%m-%d") for d in week_days}
+    for b in bookings:
+        if b["id"] in seen_ids or b["starts_at"][:10] not in week_dates:
+            continue
+        d = datetime.strptime(b["starts_at"][:10], "%Y-%m-%d").date()
+        time_str = b["starts_at"][11:16]
+        registered_events.append((d, time_str, f"{day_names_nl[d.weekday()]} {d.strftime('%d/%m')} {time_str} — CrossFit ✅ ingeschreven"))
 
     if not registered_events:
         log.info("Geen inschrijvingen gevonden voor de komende week.")
