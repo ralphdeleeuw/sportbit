@@ -30,6 +30,12 @@ mobiel) als **custom connector**. Alleen lezen: de server schrijft nooit naar de
   - `GIST_TOKEN` — GitHub-token (alleen *Gists: read*) om de GitHub-limiet van 60
     verzoeken/uur te ontlopen.
   - `ALLOWED_GIST_ID` — zet de server vast op jouw Gist.
+- **Inschrijf-cron**: Vercel Cron roept 3× per nacht `/api/cron-autosignup` aan,
+  dat de GitHub-workflow `autosignup.yml` start (GitHub's eigen schedule loopt
+  uren achter). Vereist de omgevingsvariabelen:
+  - `CRON_SECRET` — willekeurige lange string (Vercel stuurt hem automatisch mee).
+  - `GH_DISPATCH_TOKEN` — GitHub fine-grained token, alleen repo `sportbit`,
+    permissie *Actions: Read and write*.
 
 ## Lokaal testen
 

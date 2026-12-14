@@ -1,9 +1,31 @@
 {
   "rewrites": [
-    { "source": "/:gist/mcp", "destination": "/api/mcp?gist=:gist" }
+    {
+      "source": "/:gist/mcp",
+      "destination": "/api/mcp?gist=:gist"
+    }
   ],
   "functions": {
-    "api/mcp.ts": { "maxDuration": 30 }
+    "api/mcp.ts": {
+      "maxDuration": 30
+    },
+    "api/cron-autosignup.ts": {
+      "maxDuration": 10
+    }
   },
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
+  "crons": [
+    {
+      "path": "/api/cron-autosignup?run=1",
+      "schedule": "13 23 * * *"
+    },
+    {
+      "path": "/api/cron-autosignup?run=2",
+      "schedule": "41 1 * * *"
+    },
+    {
+      "path": "/api/cron-autosignup?run=3",
+      "schedule": "17 3 * * *"
+    }
+  ]
 }
