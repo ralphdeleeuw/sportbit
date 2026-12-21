@@ -1,6 +1,12 @@
     // tabs.js — Render-functies per tab (Vandaag, Schema, CrossFit, Hardlopen, Acties).
     // ── Tab render functions ──────────────────────────────────
 
+    // Desktop-layout: hoofd- en zijkolom naast elkaar (≥960px, zie style.css).
+    // Op mobiel staan beide kolommen gewoon onder elkaar, in dezelfde volgorde.
+    function deskCols(main, side) {
+      return `<div class="desk-cols"><div class="desk-col desk-col-main">${main}</div><div class="desk-col desk-col-side">${side}</div></div>`;
+    }
+
     function renderTodayTab(upcoming, past, allUpcoming) {
       const el = document.getElementById('today-content');
       if (!el) return;
@@ -42,12 +48,13 @@
       }
       // On-demand: regenereert herstel-advies + workout-plannen (fetch_sugarwod, AI aan)
       coach += aiGenButton('🧠 Coach-advies genereren', 'fetch_sugarwod.yml', {});
-      h += renderDayAdviceCard({
+      let main = '';
+      main += renderDayAdviceCard({
         alert: deloadAlert ? '⚠️ Herstelweek aanbevolen — schaal WODs naar 60–70%.' : '',
         extra: (renderRecoveryTodayBlock() || '') + coach,
       });
 
-      h += renderHomeWorkoutCard();
+      main += renderHomeWorkoutCard();
 
       // Next two activities — include today's already-done crossfit so they stay
       // visible on the Vandaag tab until midnight (for quick reference after class)
@@ -72,7 +79,7 @@
           ? `<div class="ai-coach-timestamp">gegenereerd ${formatAdviceTimestamp(openGymProgram.generated_at)}</div>`
           : '';
         const eventDateLabel = openGymProgram.for_date === todayStr ? 'vandaag' : 'morgen';
-        h += `<div class="recovery-card-wrapper">
+        main += `<div class="recovery-card-wrapper">
           <div class="ai-coach-block">
             <div class="ai-coach-label">Open Gym Programma — ${eventDateLabel} ${openGymProgram.for_time}</div>
             ${ts}
@@ -82,17 +89,17 @@
         </div>`;
       }
 
-      h += `<div class="cards">`;
+      let side = `<div class="section-title desk-only">Komende trainingen</div><div class="cards">`;
       displayItems.slice(0, 3).forEach((e, i) => {
         if (e._src === 'crossfit') {
-          h += renderCard(e, 'active', i * 0.05, wodByDate[e.date] || []);
+          side += renderCard(e, 'active', i * 0.05, wodByDate[e.date] || []);
         } else if (e._src === 'run') {
-          h += renderRunEventCard(e, i * 0.05, 'today');
+          side += renderRunEventCard(e, i * 0.05, 'today');
         } else {
-          h += renderPersonalEventCard(e, i * 0.05);
+          side += renderPersonalEventCard(e, i * 0.05);
         }
       });
-      h += `</div>`;
+      side += `</div>`;
 
       // Running progress (defensie fitnesstest — twee doelen)
       const rawEst12m = runningPlanData?.estimated_12min_distance_m;
@@ -106,7 +113,7 @@
         const statusLabel = est12m >= dEis
           ? (est12m >= dStreef ? `✓ Fase 1 + 2 gehaald` : `✓ Fase 1 · nog ${dStreef-est12m}m tot fase 2`)
           : `Nog ${dEis-est12m}m tot fase 1 eis`;
-        h += `<div class="today-run-progress">
+        side += `<div class="today-run-progress">
           <div class="run-progress-header">
             <span class="run-progress-title">Defensietest 12min</span>
             <span class="run-progress-badge">~${est12m}m</span>
@@ -126,6 +133,7 @@
         </div>`;
       }
 
+      h += deskCols(main, side);
       el.innerHTML = h;
     }
 
@@ -137,18 +145,20 @@
         <button class="add-event-btn" onclick="showAddEventForm()">+ Toevoegen</button>
       </div>
       <div id="addEventFormWrapper"></div>
-      ${renderMonthQuotaSummary()}
-      <div class="cards" id="upcomingCards">`;
+      ${renderMonthQuotaSummary()}`;
+      let main = `<div class="cards" id="upcomingCards">`;
       if (allUpcoming.length === 0) {
-        h += `<div class="empty"><span class="empty-icon">📅</span>Geen aankomende events</div>`;
+        main += `<div class="empty"><span class="empty-icon">📅</span>Geen aankomende events</div>`;
       } else {
         allUpcoming.forEach((e,i) => {
-          if (e._src==='crossfit') h += renderCard(e,'active',i*0.05,wodByDate[e.date]);
-          else if (e._src==='run') h += renderRunEventCard(e,i*0.05,'schema');
-          else h += renderPersonalEventCard(e,i*0.05);
+          if (e._src==='crossfit') main += renderCard(e,'active',i*0.05,wodByDate[e.date]);
+          else if (e._src==='run') main += renderRunEventCard(e,i*0.05,'schema');
+          else main += renderPersonalEventCard(e,i*0.05);
         });
       }
-      h += `</div>`;
+      main += `</div>`;
+      const outer = h;
+      h = '';
       if (recentCancelled.length > 0) {
         h += `<div class="section-title">Uitgeschreven</div><div class="cards">`;
         recentCancelled.forEach((e,i) => h += renderCard(e,'cancelled',i*0.05));
@@ -217,17 +227,18 @@
         });
         h += `</div>`;
       }
-      el.innerHTML = h;
+      el.innerHTML = outer + deskCols(main, h);
     }
 
     function renderStatsTab() {
       const el = document.getElementById('stats-content');
       if (!el) return;
-      let h = `<div class="tab-page-header"><div class="tab-page-title">Kracht & PR's</div></div>`;
-      h += renderHuppaOverview();
+      const header = `<div class="tab-page-header"><div class="tab-page-title">Kracht & PR's</div></div>`;
+      let main = renderHuppaOverview();
       if (Object.keys(barbellLifts).length > 0) {
-        h += `<div class="section-title">Barbell Maxima</div>${renderBarbellSection()}`;
+        main += `<div class="section-title">Barbell Maxima</div>${renderBarbellSection()}`;
       }
+      let h = '';
       if (personalRecords.length > 0) {
         const sorted = [...personalRecords].sort((a,b) => (b.date||'').localeCompare(a.date||''));
         h += `<div class="section-title collapsible" onclick="toggleSection(this)">Persoonlijke Records</div><div class="collapsible-body"><div class="pr-list">`;
@@ -244,7 +255,7 @@
       if (benchmarkWorkouts.length > 0) {
         h += `<div class="section-title collapsible" onclick="toggleSection(this)">Benchmark Workouts</div><div class="collapsible-body">${renderBenchmarks(benchmarkWorkouts)}</div>`;
       }
-      el.innerHTML = h;
+      el.innerHTML = header + deskCols(main, h);
     }
 
     // Huppa-lessen: abonnement, gevolgde lessen en credits per maand (uit Huppa).
@@ -293,9 +304,8 @@
         ${aiGenButton('🔍 Review', 'review_running_workout.yml', { mode: 'auto' })}
         ${aiGenButton('📊 Analyse', 'analyze_running_workout.yml', { mode: 'analyze' })}
       </div>`;
-      h += renderPerformanceCard();
       const planHtml = renderRunningPlanSection();
-      h += planHtml || `<div class="empty">📋 Geen hardloopplan beschikbaar</div>`;
+      h += deskCols(renderPerformanceCard(), planHtml || `<div class="empty">📋 Geen hardloopplan beschikbaar</div>`);
       el.innerHTML = h;
       initPerformanceChart();
     }
@@ -309,10 +319,11 @@
       const isConfigured = hasToken && hasGist;
       const isPushSubscribed = !!localStorage.getItem('huppa_push_subscribed');
 
-      let h = `<div class="tab-page-header">
+      const header = `<div class="tab-page-header">
         <div class="tab-page-title">Acties & Sync</div>
         <div class="acties-updated">Bijgewerkt · <span id="lastUpdated">${updLabel}</span></div>
       </div>`;
+      let h = '';
 
       if (!isConfigured) {
         h += `<div class="acties-config">
@@ -339,6 +350,8 @@
       h += renderLoadCard();
       h += renderInjuriesCard();
       h += renderVacationCard();
+      const actiesMain = h;
+      h = '';
 
       const wfs = [
         { btnId:'signupBtn', statusId:'signupStatus', lastRunId:'signupLastRun', workflowFile:'autosignup.yml', icon:'⚡', title:'Inschrijven', desc:'Huppa auto-inschrijving & Google Calendar sync', fn:'triggerSignup()', cls:'' },
@@ -398,7 +411,7 @@
 
       h += `<div id="barbellStatus" class="barbell-status"></div>`;
       h += renderDataSourcesBlock();
-      el.innerHTML = h;
+      el.innerHTML = header + deskCols(actiesMain, h);
 
       const savedTok = localStorage.getItem('huppa_github_token');
       const tokVis = document.getElementById('githubToken-vis');

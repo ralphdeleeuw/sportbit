@@ -2568,3 +2568,93 @@
     .token-help ol { margin: 8px 0 0 18px; display: grid; gap: 4px; line-height: 1.4; }
     .token-help code { background: var(--surface2); padding: 1px 5px; border-radius: 4px; font-size: .78rem; }
     .token-help-note { color: var(--muted); font-size: .76rem; margin-top: 8px; }
+
+    /* ── Desktop-layout (≥960px) ──────────────────────────────
+       Zijbalk-navigatie links, brede content met hoofd- en zijkolom.
+       Mobiel blijft ongewijzigd: kolommen staan daar onder elkaar. */
+    .desk-col { min-width: 0; }
+    .section-title.desk-only, .nav-brand { display: none; }
+
+    @media (min-width: 960px) {
+      :root { --side-w: 232px; }
+
+      body { display: block; }
+      #app {
+        max-width: none;
+        display: grid;
+        grid-template-columns: var(--side-w) minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      /* Bottom-nav wordt zijbalk */
+      .bottom-nav {
+        position: sticky; top: 0; left: auto; transform: none;
+        grid-column: 1; grid-row: 1; align-self: start;
+        width: auto; max-width: none; height: 100vh;
+        flex-direction: column; gap: 4px;
+        padding: 28px 14px;
+        background: #0f0f0f;
+        border-top: 0; border-right: 1px solid var(--border-subtle);
+      }
+      .nav-brand {
+        display: block;
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 30px; letter-spacing: 0.06em; color: var(--text);
+        padding: 0 14px 22px;
+      }
+      .nav-brand span { color: var(--accent); }
+      .nav-btn {
+        flex: none; flex-direction: row; justify-content: flex-start;
+        gap: 14px; padding: 11px 14px; border-radius: 12px;
+        transition: background 0.15s;
+      }
+      .nav-btn:hover { background: #1a1a1a; }
+      .nav-btn.active { background: #1b1e10; }
+      .nav-btn span { font-size: 0.95rem; letter-spacing: 0.01em; color: var(--muted); }
+      .nav-btn:hover span { color: var(--text); }
+      .nav-btn.active span { color: var(--accent); }
+      .nav-btn .nav-dot, .nav-btn.active .nav-dot { display: none; }
+
+      /* Content */
+      .tab-screen {
+        grid-column: 2; grid-row: 1;
+        width: 100%; max-width: 1320px; margin: 0 auto;
+        min-height: 100vh; overflow: visible;
+        padding: 12px 40px 48px;
+      }
+      .tab-page-header { padding: 28px 0 20px; }
+      .tab-page-title { font-size: 34px; }
+      .today-header { padding: 28px 0 8px; }
+      .today-greeting { font-size: 34px; }
+      .refresh-btn { top: 28px; }
+
+      .desk-cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 0 32px;
+        align-items: start;
+      }
+      .desk-cols:has(> .desk-col:empty) { grid-template-columns: minmax(0, 1fr); }
+      .desk-col:empty { display: none; }
+      .section-title.desk-only { display: flex; }
+
+      /* Overlays: niet meer vastgepind op een 430px-kolom */
+      .toast-wrap {
+        left: auto; right: 28px; transform: none;
+        bottom: 28px; width: 400px; max-width: calc(100vw - var(--side-w) - 56px);
+      }
+      .sheet-overlay { align-items: center; }
+      .sheet { max-width: 460px; border-radius: 20px; padding-bottom: 20px; }
+      .sync-bar {
+        left: var(--side-w); right: 0; width: auto; max-width: none;
+        transform: translateY(-100%); padding-left: 40px; padding-right: 40px;
+      }
+      .sync-bar.show { transform: none; }
+      .offline-banner { left: var(--side-w); right: 0; width: auto; max-width: none; transform: none; }
+      .ptr-indicator { display: none; }
+    }
+
+    @media (min-width: 1500px) {
+      .desk-cols { gap: 0 40px; }
+      .tab-screen { padding-left: 56px; padding-right: 56px; }
+    }
