@@ -79,7 +79,8 @@
 
 ### Spacing & Layout
 
-- Max-width container: **640px** (mobile-first)
+- Mobiel: container max **430px**, bottom-navigatie (mobile-first)
+- Desktop (≥960px): zijbalk-navigatie links (232px) en content tot 1320px breed in twee kolommen (`deskCols()` in `js/tabs.js`: hoofdkolom + zijkolom; op mobiel onder elkaar in dezelfde volgorde)
 - Base spacing unit: 8px
 - Card padding: 16px
 - Section gap: 24px
