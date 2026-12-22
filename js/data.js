@@ -116,8 +116,14 @@
         }
 
         // Include event_id in each item so the "Niet gedaan" button can patch the state
-        const signedUp = Object.entries(state.signed_up || {}).map(([id, info]) => ({...info, event_id: id}));
-        const cancelled = Object.entries(state.cancelled || {}).map(([id, info]) => ({...info, event_id: id}));
+        const signedUp = Object.entries(state.signed_up || {}).map(([id, info]) => ({...info, event_id: id})).filter(e => !isAppointment(e.title));
+        const cancelled = Object.entries(state.cancelled || {}).map(([id, info]) => ({...info, event_id: id})).filter(e => !isAppointment(e.title));
+        // Fysio: wel tonen, niet als workout tellen. Een net gemaakte afspraak kan
+        // nog in signed_up staan tot autosignup.py hem verplaatst.
+        const appointments = Object.values({
+          ...Object.fromEntries(Object.entries(state.signed_up || {}).filter(([, e]) => isAppointment(e.title))),
+          ...(state.appointments || {}),
+        });
 
         signedUp.sort((a, b) => a.date.localeCompare(b.date));
         cancelled.sort((a, b) => a.date.localeCompare(b.date));
@@ -132,6 +138,7 @@
         // Build shared data structures
         _upcomingCrossfit = upcoming;
         _pastCrossfit     = past;
+        _upcomingAppointments = appointments.filter(e => isUpcoming(e.date, e.time));
         const cutoffRun = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })();
         const upcomingPersonal = personalEvents.filter(e => isUpcoming(e.date, e.time || null));
         const upcomingRuns = runningPlanData
@@ -142,6 +149,7 @@
         const allUpcoming = [
           ...upcoming.map(e => ({ ...e, _src: 'crossfit' })),
           ...upcomingPersonal.map(e => ({ ...e, _src: 'personal' })),
+          ..._upcomingAppointments.map(e => ({ ...e, _src: 'appointment' })),
           ...upcomingRuns,
         ].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
@@ -210,6 +218,7 @@
           : [];
         const pastItems = [
           ...past.slice(-5).map(e => ({ type: 'class', date: e.date, item: e })),
+          ...appointments.filter(e => !isUpcoming(e.date, e.time) && e.date >= cutoffStr).map(e => ({ type: 'appointment', date: e.date, item: e })),
           ...orphanEntries.map(({ date: d, runOnly, excludeKeywords }) => ({ type: 'activity', date: d, runOnly, excludeKeywords })),
           ...pastRuns.map(s => ({ type: 'run', date: s.date, item: s })),
           ...personalEvents.filter(e => !isUpcoming(e.date, e.time || null) && e.date >= cutoffStr).map(e => ({ type: 'personal', date: e.date, item: e })),

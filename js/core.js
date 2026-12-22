@@ -129,6 +129,12 @@
       return `<div class="family-badges">${badges}</div>`;
     }
 
+    // Gratis Huppa-afspraak (bijv. "Fysio OREC"): geen workout, kost geen credit.
+    // Zelfde regel staat in autosignup.py (is_appointment).
+    function isAppointment(name) {
+      return (name || '').toLowerCase().includes('fysio');
+    }
+
     // ── Maandtelling lessen (abonnement 13x per maand) ──────────
     // Bouwt per ingeschreven les een volgnummer binnen de kalendermaand,
     // zodat elke reservering toont de hoeveelste les van die maand het is.
