@@ -1389,6 +1389,8 @@ def fetch_all_workouts_playwright(
                 except Exception as exc:
                     log.warning("[http] Week %s failed: %s", week_str, exc)
 
+            all_workouts = _dedupe_workouts(all_workouts)
+
             # ── Apply Playwright-captured athlete notes to workouts ────────────
             # Playwright clicked cards above and stored notes in athlete_notes_map.
             # Match by objectId first, then fall back to "date|title".
@@ -1717,6 +1719,26 @@ def _parse_parse_workouts(results: list[dict], week_str: str | None = None) -> l
             entry["object_id"] = str(object_id)
         workouts.append(entry)
     return workouts
+
+
+def _dedupe_workouts(workouts: list[dict]) -> list[dict]:
+    """Voeg identieke workouts (zelfde datum, titel en beschrijving) samen.
+
+    De browser vangt dezelfde week-XHR meerdere keren op, waardoor elke WOD
+    anders meerdere keren in de Gist belandt. Velden die alleen in een kopie
+    staan (bv. athlete_notes) blijven behouden; de volgorde ook.
+    """
+    unique: dict[tuple, dict] = {}
+    for w in workouts:
+        key = (w.get("date"), w.get("title"), w.get("description"))
+        kept = unique.setdefault(key, w)
+        if kept is not w:
+            for field, value in w.items():
+                if value and not kept.get(field):
+                    kept[field] = value
+    if len(unique) < len(workouts):
+        log.info("Dubbele workouts verwijderd: %d → %d", len(workouts), len(unique))
+    return list(unique.values())
 
 
 def _parse_workouts_json(data, monday: datetime) -> list[dict]:
@@ -2256,6 +2278,9 @@ def main() -> int:
         athlete_logbook = []
         if not workouts:
             log.warning("HEALTH_ONLY: geen gecachte workouts in Gist — coach context beperkt")
+
+    # Ook hier: ruimt dubbelen op uit de HTTP-fallback en de gecachte Gist-data.
+    workouts = _dedupe_workouts(workouts)
 
     # Build a date-keyed index so the PWA can look up workouts by date
     # without iterating the full list.
