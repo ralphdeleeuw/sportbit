@@ -51,6 +51,15 @@ DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 # Lessen die nooit automatisch geboekt worden
 EXCLUDED_CLASS_NAMES = {"Open Gym"}
 
+
+def is_appointment(name: str | None) -> bool:
+    """Gratis Huppa-afspraak (bijv. "Fysio OREC"): geen workout, kost geen credit.
+
+    Zelfde regel staat in js/core.js (isAppointment).
+    """
+    return "fysio" in (name or "").lower()
+
+
 # Huppa occurrenceUser-statussen die een échte annulering aangeven. Alleen bij
 # deze statussen (of een volledig ontbrekende occurrenceUser) beschouwen we een
 # inschrijving als opgezegd. Een onbekende status laten we voor de zekerheid
@@ -106,6 +115,9 @@ class GistStateManager:
                 "title": "CrossFit WOD",
                 "cancelled_at": "2026-03-02T12:00:00"
             }
+        },
+        "appointments": {  # fysio: geen workout, telt niet mee in het tegoed
+            "<occurrence_id>": {"date": "...", "time": "...", "title": "Fysio OREC"}
         }
     }
     """
@@ -148,6 +160,7 @@ class GistStateManager:
                     k: v for k, v in self.state["cancelled"].items()
                     if not k.isdigit() or v.get("date", "") < HUPPA_MIGRATION_DATE
                 }
+                self._move_appointments()
                 # Prune stale exclusions and family bookings (past dates)
                 today_str = datetime.now(AMS).date().isoformat()
                 self.state["exclusions"] = {
@@ -173,6 +186,28 @@ class GistStateManager:
                 log.info("No existing state found in Gist; starting fresh.")
         except Exception as e:
             log.error("Failed to load state from Gist: %s", e)
+
+    def _move_appointments(self):
+        """Haal fysio-afspraken uit de lessen.
+
+        Alle workout-tellingen en AI-coaches lezen signed_up/cancelled, dus daar
+        horen ze niet in. Een als afgemeld gemarkeerde afspraak die volgens Huppa
+        wel is bezocht, blijft als afspraak bewaard; de rest vervalt (staat hij
+        nog geboekt, dan pakt de scan hem vanzelf weer op).
+        """
+        appointments = self.state.setdefault("appointments", {})
+        attended = {
+            (h.get("date"), h.get("time"))
+            for h in (self.state.get("huppa_account") or {}).get("history", [])
+            if is_appointment(h.get("name"))
+        }
+        for source in ("signed_up", "cancelled"):
+            for eid, info in list(self.state[source].items()):
+                if not is_appointment(info.get("title")):
+                    continue
+                del self.state[source][eid]
+                if source == "signed_up" or (info.get("date"), info.get("time")) in attended:
+                    appointments[eid] = {k: info.get(k, "") for k in ("date", "time", "title")}
 
     def _save(self):
         """Save state to Gist."""
@@ -214,6 +249,19 @@ class GistStateManager:
             "title": title,
             "signed_up_at": datetime.now().isoformat(timespec="seconds"),
         }
+        self._save()
+
+    def is_appointment_saved(self, occurrence_id: str) -> bool:
+        return str(occurrence_id) in self.state.get("appointments", {})
+
+    def save_appointment(self, occurrence_id: str, date: str, time: str, title: str):
+        self.state.setdefault("appointments", {})[str(occurrence_id)] = {
+            "date": date, "time": time, "title": title,
+        }
+        self._save()
+
+    def remove_appointment(self, occurrence_id: str):
+        self.state.get("appointments", {}).pop(str(occurrence_id), None)
         self._save()
 
     def mark_cancelled(self, occurrence_id: str, date: str, time: str, title: str):
@@ -717,6 +765,8 @@ def fetch_account_overview(client: "HuppaClient") -> dict:
         dt = _ams(c.get("createdAt"))
         if not dt or dt.strftime("%Y-%m") < since or dt.date() > today:
             continue
+        if is_appointment(c.get("activityName")):
+            continue
         reason = c.get("description")
         key = dt.strftime("%Y-%m")
         if reason == "late_cancellation":
@@ -730,6 +780,8 @@ def fetch_account_overview(client: "HuppaClient") -> dict:
 
     history = [h for h in client.get_past_bookings() if h["date"][:7] >= since]
     for h in history:
+        if is_appointment(h["name"]):
+            continue
         # Een no-show staat ook in de historie; die telt via de creditlog.
         if h["status"] in (None, "attended") or h["checked_in"]:
             month(h["date"][:7])["attended"] += 1
@@ -773,7 +825,8 @@ def find_event_at_time(events: list[dict], date_str: str, target_time: str) -> d
     # Sla uitgesloten lessen (bijv. Open Gym) over — alleen CrossFit WOD boeken.
     # Geef voorkeur aan een les waar de sporter al voor ingeschreven is.
     prefix = f"{date_str} {target_time}"
-    eligible = [e for e in events if e.get("name") not in EXCLUDED_CLASS_NAMES]
+    eligible = [e for e in events if e.get("name") not in EXCLUDED_CLASS_NAMES
+                and not is_appointment(e.get("name"))]
     for event in eligible:
         if event.get("starts_at", "").startswith(prefix) and event.get("is_booked", False):
             return event
@@ -1072,6 +1125,14 @@ def run(email: str, password: str, subdomain: str, dry_run: bool, days_ahead: in
             events_cache[date_str] = fetch_events(date_str)
         for event in events_cache[date_str]:
             if not event.get("is_booked", False):
+                # Afgezegde fysio-afspraak: weg uit de app en Google Agenda. Alleen
+                # als hij nog moet beginnen; daarna is de boekingsstatus onbetrouwbaar.
+                if (state and event.get("id") and state.is_appointment_saved(event["id"])
+                        and not event.get("is_on_waitlist", False)
+                        and event.get("starts_at", "") > datetime.now(AMS).strftime("%Y-%m-%d %H:%M")):
+                    log.info("Afspraak afgezegd: %s [%s].", event.get("name"), event["id"])
+                    state.remove_appointment(event["id"])
+                    delete_calendar_event(str(event["id"]), sync_calendar)
                 continue
             # Bewaar ook deelnemers/capaciteit van geboekte lessen buiten het
             # vaste schema (bijv. Open Gym), zodat de PWA die ook kan tonen.
@@ -1086,7 +1147,7 @@ def run(email: str, password: str, subdomain: str, dry_run: bool, days_ahead: in
                     "room": event.get("room", ""),
                 }
             eid = str(event["id"])
-            if state and state.is_signed_up_by_script(eid):
+            if state and (state.is_signed_up_by_script(eid) or state.is_appointment_saved(eid)):
                 continue
             title = event.get("name", "?")
             starts_at = event.get("starts_at", "")
@@ -1094,7 +1155,9 @@ def run(email: str, password: str, subdomain: str, dry_run: bool, days_ahead: in
             day_name = DAY_NAMES[d.weekday()]
             label = f"{day_name} {date_str} {time_str}"
             log.info("Detected manual enrollment for %s at %s [%s].", title, label, eid)
-            if state:
+            if state and is_appointment(title):
+                state.save_appointment(eid, date_str, time_str, title)
+            elif state:
                 state.mark_signed_up(eid, date_str, time_str, title)
             if not create_calendar_event(event, d, sync_calendar):
                 log.warning("Calendar sync failed for manually enrolled %s.", label)

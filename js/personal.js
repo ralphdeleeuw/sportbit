@@ -467,12 +467,14 @@
     // Re-renders only the upcoming cards list (used after add/delete without full reload)
     let _upcomingCrossfit = [];
     let _pastCrossfit = [];
+    let _upcomingAppointments = [];
     function rerenderUpcomingCards() {
       const cardsEl = document.getElementById('upcomingCards');
       if (!cardsEl) return;
       const todayStr = new Date().toISOString().slice(0, 10);
       const combined = [
         ..._upcomingCrossfit.map(e => ({ ...e, _src: 'crossfit' })),
+        ..._upcomingAppointments.map(e => ({ ...e, _src: 'appointment' })),
         ...personalEvents
           .filter(e => isUpcoming(e.date, e.time || null))
           .map(e => ({ ...e, _src: 'personal' })),
@@ -485,7 +487,9 @@
       cardsEl.innerHTML = combined.map((e, i) =>
         e._src === 'crossfit'
           ? renderCard(e, 'active', i * 0.05, wodByDate[e.date])
-          : renderPersonalEventCard(e, i * 0.05)
+          : e._src === 'appointment'
+            ? renderCard(e, 'active', i * 0.05)
+            : renderPersonalEventCard(e, i * 0.05)
       ).join('');
     }
 

@@ -86,6 +86,10 @@ function schedule(g: Gist, from: string, to: string) {
       id,
     }))
     .filter((e) => inRange(e.date, from, to));
+  // Fysio via Huppa: geen workout en geen credit (zie autosignup.py)
+  const appointments = Object.values(state.appointments ?? {})
+    .filter((a: any) => inRange(a.date, from, to))
+    .map((a: any) => ({ soort: "afspraak_geen_workout", date: a.date, time: a.time, title: a.title }));
   const runs = (plan.workouts ?? [])
     .filter((w: any) => inRange(w.date, from, to))
     .map((w: any) => ({
@@ -100,7 +104,7 @@ function schedule(g: Gist, from: string, to: string) {
   const own = personal
     .filter((e: any) => inRange(e.date, from, to))
     .map((e: any) => ({ soort: "eigen_activiteit", date: e.date, time: e.time, title: e.title, location: e.location, notes: e.notes }));
-  const items = [...classes, ...runs, ...own].sort((a, b) =>
+  const items = [...classes, ...appointments, ...runs, ...own].sort((a, b) =>
     `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`),
   );
   const cancelled = Object.values(state.cancelled ?? {}).filter((c: any) => inRange(c.date, from, to));

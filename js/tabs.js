@@ -93,6 +93,8 @@
       displayItems.slice(0, 3).forEach((e, i) => {
         if (e._src === 'crossfit') {
           side += renderCard(e, 'active', i * 0.05, wodByDate[e.date] || []);
+        } else if (e._src === 'appointment') {
+          side += renderCard(e, 'active', i * 0.05);
         } else if (e._src === 'run') {
           side += renderRunEventCard(e, i * 0.05, 'today');
         } else {
@@ -152,6 +154,7 @@
       } else {
         allUpcoming.forEach((e,i) => {
           if (e._src==='crossfit') main += renderCard(e,'active',i*0.05,wodByDate[e.date]);
+          else if (e._src==='appointment') main += renderCard(e,'active',i*0.05);
           else if (e._src==='run') main += renderRunEventCard(e,i*0.05,'schema');
           else main += renderPersonalEventCard(e,i*0.05);
         });
@@ -168,6 +171,7 @@
         h += `<div class="section-title">Geweest</div><div class="cards">`;
         pastItems.forEach((entry,i) => {
           if (entry.type==='class') h += renderPastCard(entry.item,i*0.05);
+          else if (entry.type==='appointment') h += renderCard(entry.item,'active',i*0.05);
           else if (entry.type==='run') h += renderRunEventCard(entry.item,i*0.05,'schema');
           else if (entry.type==='personal') h += renderPersonalEventCard(entry.item,i*0.05);
           else h += renderActivityCard(entry.date,i*0.05,entry.runOnly,entry.excludeKeywords);
