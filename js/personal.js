@@ -74,7 +74,7 @@
         : '';
 
       // Koppel workout data van intervals.icu/Strava als de datum vandaag of eerder is
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = localIso();
       let activityBlockHtml = '';
       if (event.date <= todayStr) {
         const keywords = personalTypeKeywords[event.title] || null;
@@ -262,7 +262,7 @@
       const wrapper = document.getElementById('addEventFormWrapper');
       if (!wrapper) return;
       if (wrapper.innerHTML) { wrapper.innerHTML = ''; return; }
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localIso();
       wrapper.innerHTML = `
         <div class="add-event-form">
           <div class="add-event-form-title">Nieuw event toevoegen</div>
@@ -390,7 +390,7 @@
 
         // Drop events older than 30 days to keep the file tidy
         const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
-        const cutoffStr = cutoff.toISOString().slice(0, 10);
+        const cutoffStr = localIso(cutoff);
         events = events.filter(e => e.date >= cutoffStr);
         events.push(newEvent);
         events.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
@@ -471,7 +471,7 @@
     function rerenderUpcomingCards() {
       const cardsEl = document.getElementById('upcomingCards');
       if (!cardsEl) return;
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = localIso();
       const combined = [
         ..._upcomingCrossfit.map(e => ({ ...e, _src: 'crossfit' })),
         ..._upcomingAppointments.map(e => ({ ...e, _src: 'appointment' })),

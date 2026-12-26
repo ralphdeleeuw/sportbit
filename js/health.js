@@ -206,8 +206,8 @@
     // ── Recovery today block ──────────────────────────────────────────────
 
     function renderRecoveryTodayBlock() {
-      const today = new Date().toISOString().slice(0, 10);
-      const yesterday = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })();
+      const today = localIso();
+      const yesterday = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return localIso(d); })();
 
       // ── Intervals.icu wellness ──────────────────────────────────────
       const byDate = intervalsData?.wellness?.by_date || {};
@@ -441,7 +441,7 @@
         if (rm1 != null) points.push({ x: snapshot.date, y: rm1 });
       }
       // Add current value if not already in history for today
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localIso();
       const currentLift = barbellLifts[liftName];
       if (currentLift && currentLift['1RM'] != null && !points.find(p => p.x === today)) {
         points.push({ x: today, y: currentLift['1RM'] });

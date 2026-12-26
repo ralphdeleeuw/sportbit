@@ -37,6 +37,9 @@ mobiel) als **custom connector**. Alleen lezen: de server schrijft nooit naar de
   - `GH_DISPATCH_TOKEN` — GitHub fine-grained token, alleen repo `sportbit`,
     permissie *Actions: Read and write*.
 
+- **Gezondheids-cron**: elke 4 uur `/api/cron-health`, dat `fetch_health_data.yml`
+  start. Gebruikt dezelfde twee omgevingsvariabelen.
+
 ## Lokaal testen
 
 ```

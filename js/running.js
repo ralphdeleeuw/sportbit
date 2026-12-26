@@ -258,7 +258,7 @@
     }
 
     function renderRunEventCard(session, delay, idPrefix) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localIso();
       const isCancelled = !!session.cancelled;
       const sessionKey = session.session === 'speed' ? 'run_1' : 'run_2';
       const sessionTime = session.time || (session.session === 'speed' ? '20:00' : '09:00');
@@ -732,7 +732,7 @@
             const daysAhead = (targetDay - today.getDay() + 7) % 7 || 7;
             const def = new Date(today);
             def.setDate(today.getDate() + daysAhead);
-            w.date = def.toISOString().slice(0, 10);
+            w.date = localIso(def);
             w.time = sessionKey === 'run_1' ? '20:00' : '09:00';
           }
         }

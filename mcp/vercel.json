@@ -11,6 +11,9 @@
     },
     "api/cron-autosignup.ts": {
       "maxDuration": 10
+    },
+    "api/cron-health.ts": {
+      "maxDuration": 10
     }
   },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
@@ -26,6 +29,30 @@
     {
       "path": "/api/cron-autosignup?run=3",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/cron-health?run=1",
+      "schedule": "5 0 * * *"
+    },
+    {
+      "path": "/api/cron-health?run=2",
+      "schedule": "5 4 * * *"
+    },
+    {
+      "path": "/api/cron-health?run=3",
+      "schedule": "5 8 * * *"
+    },
+    {
+      "path": "/api/cron-health?run=4",
+      "schedule": "5 12 * * *"
+    },
+    {
+      "path": "/api/cron-health?run=5",
+      "schedule": "5 16 * * *"
+    },
+    {
+      "path": "/api/cron-health?run=6",
+      "schedule": "5 20 * * *"
     }
   ]
 }

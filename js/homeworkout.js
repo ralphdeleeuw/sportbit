@@ -2,7 +2,7 @@
     // ── Daily home workout ────────────────────────────────────────────────
 
     function renderHomeWorkoutCard() {
-      const todayStr      = new Date().toISOString().slice(0, 10);
+      const todayStr      = localIso();
       const entry         = homeWorkoutLog[todayStr];
       const isDone        = entry && (entry.exercises_done || []).length > 0;
       const existingNotes = entry ? (entry.notes || '') : '';

@@ -1879,6 +1879,7 @@ def _build_workout(date: datetime, description: str) -> dict:
     }
 
 
+from plan_safety import safety_meta
 from sugarwod_coach import (  # noqa: E501
     generate_recovery_advice,
     generate_workout_plans,
@@ -2667,10 +2668,14 @@ def main() -> int:
         # Behoud de tijdstempels van de eerder gegenereerde (en hierboven overgenomen)
         # coaching, zodat het dashboard "gegenereerd …" correct blijft tonen.
         workout_plans_generated_at = cached_gist.get("workout_plans_generated_at")
+        ai_safety = cached_gist.get("ai_safety")
         recovery_advice_generated_at = cached_gist.get("recovery_advice_generated_at")
     else:
         ai_generated_at = datetime.now(AMS).isoformat()
         workout_plans_generated_at = ai_generated_at if workout_plans else None
+        # De PWA toont AI-teksten alleen als ze door de veiligheidscheck zijn gegaan
+        # én met de huidige blessures zijn gemaakt.
+        ai_safety = safety_meta(active_injuries)
         recovery_advice_generated_at = ai_generated_at if recovery_advice else None
     # Nieuwe PR's sinds de vorige echte SugarWOD-run → pushmelding.
     if not health_only:
@@ -2692,6 +2697,7 @@ def main() -> int:
         "benchmark_workouts": benchmark_workouts,
         "workout_plans": workout_plans,
         "workout_plans_generated_at": workout_plans_generated_at,
+        "ai_safety": ai_safety,
         "recovery_advice": recovery_advice,
         "recovery_advice_generated_at": recovery_advice_generated_at,
         "strava_data": strava_data,

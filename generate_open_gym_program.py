@@ -31,6 +31,7 @@ import requests
 
 import notify
 from gist_utils import load_gist, patch_gist
+import plan_safety
 from injuries import format_injuries_prompt, parse_injuries
 
 log = logging.getLogger(__name__)
@@ -799,7 +800,7 @@ Opmaakregels:
 """
 
 
-def _generate_program(context: str, open_gym_event: dict) -> str:
+def _generate_program(context: str, open_gym_event: dict, data: dict) -> str:
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
     event_date_str = open_gym_event["date"]
@@ -814,15 +815,23 @@ def _generate_program(context: str, open_gym_event: dict) -> str:
         f"Maak een Open Gym programma voor {datum_label} om {open_gym_event['time']}.\n\n"
         f"Hier is de volledige fitnesscontext:\n\n{context}"
     )
+    # Harde grenzen: blessures en max. 90% van het 1RM, daarna in code gecontroleerd.
+    lifts = data["barbell_lifts"]
+    injuries = parse_injuries(data.get("health_input"))
+    user_message += "\n" + plan_safety.rules_prompt(lifts, injuries, strength=True)
 
     log.info("Claude aanroepen voor Open Gym programma (model: %s)...", MODEL)
-    response = client.messages.create(
-        model=MODEL,
-        max_tokens=4096,
-        system=_SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": user_message}],
-    )
-    return response.content[0].text
+
+    def _call(messages: list[dict]) -> str:
+        response = client.messages.create(
+            model=MODEL,
+            max_tokens=4096,
+            system=_SYSTEM_PROMPT,
+            messages=messages,
+        )
+        return response.content[0].text
+
+    return plan_safety.checked_generate(_call, user_message, lifts, injuries, strength=True)
 
 
 def _extract_focus(raw_text: str) -> tuple[str, str]:
@@ -953,7 +962,7 @@ def main() -> int:
 
     # Programma genereren
     try:
-        raw_output = _generate_program(context, open_gym_event)
+        raw_output = _generate_program(context, open_gym_event, data)
     except Exception as exc:
         log.error("Claude aanroep mislukt: %s", exc)
         return 1

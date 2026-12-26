@@ -57,14 +57,36 @@
       return days === 1 ? 'gisteren' : `${days} dagen geleden`;
     }
 
+    // Datum als YYYY-MM-DD in de lokale tijd. Niet toISOString() gebruiken: dat is UTC
+    // en geeft tussen 00:00 en 01:00 (zomer: 02:00) de dag ervoor.
+    function localIso(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // Haalt de nieuwste app-versie op. De opgeslagen versie wordt bijgewerkt en nooit
+    // eerst gewist, zodat de app offline blijft werken.
     async function hardRefresh() {
       const btn = document.querySelector('.refresh-btn');
       if (btn) { btn.style.opacity = '0.4'; btn.style.pointerEvents = 'none'; }
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
+      try {
+        const probe = await fetch(`manifest.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+        if (!probe.ok || probe.headers.get('x-sw-cache')) throw new Error('offline');
+        if ('caches' in window) {
+          for (const k of await caches.keys()) {
+            const c = await caches.open(k);
+            await Promise.all((await c.keys())
+              .filter(r => new URL(r.url).origin === location.origin)
+              .map(async r => {
+                const fresh = await fetch(r.url, { cache: 'reload' }).catch(() => null);
+                if (fresh?.ok && !fresh.headers.get('x-sw-cache')) await c.put(r.url, fresh);
+              }));
+          }
+        }
+        location.reload();
+      } catch (_) {
+        if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
+        showToast('Geen verbinding — je ziet de laatst opgeslagen versie', { type: 'error' });
       }
-      location.reload(true);
     }
 
     function formatDate(dateStr) {
@@ -371,6 +393,9 @@
     }
 
     function safeMarkdown(md) {
-      const html = marked.parse(md || '');
-      return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
+      // Bibliotheken niet geladen (offline)? Dan platte tekst in plaats van een lege tab.
+      if (typeof marked === 'undefined' || typeof DOMPurify === 'undefined') {
+        return `<div style="white-space:pre-wrap">${escapeHtml((md || '').replace(/\*\*|^#+ /gm, ''))}</div>`;
+      }
+      return DOMPurify.sanitize(marked.parse(md || ''));
     }

@@ -151,13 +151,20 @@
       }
 
       if (!w && L.acwr == null && !inj.length) return null;
-      const level = score >= 4 ? 'red' : score >= 2 ? 'orange' : 'green';
+      // Een actieve blessure sluit "Vol gas" altijd uit, ook bij perfect herstel.
+      const activeInj = inj.filter(i => i.status === 'actief');
+      const level = score >= 4 ? 'red' : (score >= 2 || activeInj.length) ? 'orange' : 'green';
       const meta = {
         green:  { title: 'Vol gas', icon: '🟢', text: 'Je lichaam is hersteld. Train volgens plan — zware sessie kan.' },
         orange: { title: 'Rustig aan', icon: '🟠', text: 'Train, maar schaal de intensiteit: technisch werk, Z2 of ~70–80% van je gewichten.' },
         red:    { title: 'Rust', icon: '🔴', text: 'Neem rust of alleen mobiliteit/wandelen. Zware training kost je nu meer dan het oplevert.' },
       }[level];
-      return { level, ...meta, reasons, wDate, stale: wDate && wDate !== today };
+      if (level === 'orange' && score < 2) {
+        meta.title = 'Train aangepast';
+        meta.text = `Je herstel is goed, maar houd rekening met: ${activeInj.map(i => i.area).join(', ')}.`;
+      }
+      const avoid = inj.filter(i => i.avoid.length).map(i => `${i.area}: geen ${i.avoid.join(', ').toLowerCase()}`);
+      return { level, ...meta, avoid, reasons, wDate, stale: wDate && wDate !== today };
     }
 
     function renderDayAdviceCard(opts = {}) { return _safeHtml('renderDayAdviceCard', () => _renderDayAdviceCard(opts)); }
@@ -174,7 +181,8 @@
           <span class="day-advice-icon">${a.icon}</span>
           <div class="day-advice-main">
             <div class="day-advice-title">${a.title}</div>
-            ${a.text ? `<div class="day-advice-text">${a.text}</div>` : ''}
+            ${a.text ? `<div class="day-advice-text">${escapeHtml(a.text)}</div>` : ''}
+            ${(a.avoid || []).map(t => `<div class="day-advice-alert">🚫 ${escapeHtml(t)}</div>`).join('')}
             ${alert ? `<div class="day-advice-alert">${alert}</div>` : ''}
           </div>
           <div class="wod-chevron">▾</div>
@@ -279,7 +287,7 @@
       runs.forEach(r => {
         const d = new Date(r.date + 'T12:00:00');
         const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-        const key = monday.toISOString().slice(0, 10);
+        const key = localIso(monday);
         const p = predict5kMin(r);
         if (!weeks[key] || p < weeks[key].p5k) weeks[key] = { week: key, p5k: p, p12: predict12minM(r), run: r };
       });

@@ -172,7 +172,7 @@
         description: area ? desc : '',
         severity: document.getElementById('injurySeverity')?.value || '',
         status: 'actief',
-        since: document.getElementById('injurySince')?.value || new Date().toISOString().slice(0, 10),
+        since: document.getElementById('injurySince')?.value || localIso(),
         avoid,
         notes: '',
       };

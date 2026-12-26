@@ -75,6 +75,7 @@
           recoveryAdvice = data.recovery_advice || null;
           recoveryAdviceGeneratedAt = data.recovery_advice_generated_at || null;
           workoutPlansGeneratedAt = data.workout_plans_generated_at || null;
+          aiSafety = data.ai_safety || null;
           // Val terug op meest recente history-entry als vandaag geen advies beschikbaar is
           if (!recoveryAdvice && recoveryAdviceHistory.length > 0) {
             const latest = recoveryAdviceHistory[recoveryAdviceHistory.length - 1];
@@ -384,8 +385,8 @@
       const wodSections = hasWod ? deduplicateWods(wods).map(w => {
         const desc = stripHtml(w.description || '').trim();
         return `<div class="wod-section">
-          <div class="wod-section-title">${w.title}</div>
-          ${desc ? `<div class="wod-section-body">${desc}</div>` : ''}
+          <div class="wod-section-title">${escapeHtml(w.title)}</div>
+          ${desc ? `<div class="wod-section-body">${escapeHtml(desc)}</div>` : ''}
         </div>`;
       }).join('') : '';
 
@@ -611,7 +612,8 @@
 
       // Resolve lift name to barbellLifts key (case-insensitive partial match)
       const rows = found.map(liftName => {
-        const key = Object.keys(barbellLifts).find(k => k.toLowerCase() === liftName ||
+        const names = Object.keys(barbellLifts);
+        const key = names.find(k => k.toLowerCase() === liftName) || names.find(k =>
           k.toLowerCase().includes(liftName) || liftName.includes(k.toLowerCase()));
         if (!key) return null;
         const lifts = barbellLifts[key];
@@ -679,30 +681,42 @@
       const visible = effective.filter(w => !w._deleted);
       const deleted = effective.filter(w => w._deleted);
 
-      const sections = visible.map(w => {
-        const desc = stripHtml(w.description || '').trim();
-        const notes = (w.athlete_notes || '').trim();
-        const notesHtml = notes ? `
-          <div class="athlete-notes">
-            <div class="athlete-notes-label">Athlete Notes</div>
-            <div class="athlete-notes-body">${escapeHtml(notes)}</div>
-          </div>` : '';
+      const renderSection = (w, collapsed) => {
+        const desc = stripHtml(w.description || '').replace(/\*\*/g, '').trim();
+        const notes = parseAthleteNotes(w.athlete_notes);
+        const bodyHtml = desc ? `<div class="wod-section-body">${escapeHtml(desc)}</div>` : '';
+        const infoHtml = notes.info ? `<div class="wod-info">${escapeHtml(notes.info)}</div>` : '';
+        // Eigen niveau vooraan; de RX-versie en andere niveaus zitten achter een tik.
+        const content = notes.mine
+          ? `<div class="wod-level">Jouw niveau</div>
+             <div class="wod-section-body">${escapeHtml(notes.mine)}</div>
+             ${wodFold('RX-versie', bodyHtml)}`
+          : bodyHtml;
+        const others = notes.others ? wodFold('Andere niveaus', `<div class="wod-section-body">${escapeHtml(notes.others)}</div>`) : '';
         const staleWarning = w._overrideStale
           ? `<div class="wod-override-badge stale">SugarWOD gewijzigd — aanpassing genegeerd</div>` : '';
         const overrideBadge = w._overridden && !w._overrideStale
           ? `<div class="wod-override-badge">aangepast</div>` : '';
         const editPanel = date ? buildWodEditPanel(date, w.title, w) : '';
+        const editBtn = date ? `<button class="wod-edit-btn" onclick="toggleWodEdit('${escapeHtml(date)}','${escapeHtml(w.title)}',event)" title="Bewerken">✎</button>` : '';
+        const inner = `${staleWarning}${overrideBadge}${infoHtml}${content}${others}`;
+        if (collapsed) {
+          return `<div class="wod-section">${wodFold(w.title, `<div style="text-align:right">${editBtn}</div>${inner}${editPanel}`)}</div>`;
+        }
         return `<div class="wod-section">
           <div class="wod-section-header">
             <div class="wod-section-title">${escapeHtml(w.title)}</div>
-            ${date ? `<button class="wod-edit-btn" onclick="toggleWodEdit('${escapeHtml(date)}','${escapeHtml(w.title)}',event)" title="Bewerken">✎</button>` : ''}
+            ${editBtn}
           </div>
-          ${staleWarning}${overrideBadge}
-          ${desc ? `<div class="wod-section-body">${desc}</div>` : ''}
-          ${notesHtml}
+          ${inner}
           ${editPanel}
         </div>`;
-      }).join('');
+      };
+      // Team-variant en accessoires standaard dicht; losse titels zonder inhoud weglaten.
+      const filled = visible.filter(w => stripHtml(w.description || '').trim() || (w.athlete_notes || '').trim());
+      const isExtra = w => /team|accessory|extra|optional|finisher/i.test(w.title || '');
+      const hasMain = filled.some(w => !isExtra(w));
+      const sections = filled.map((w, i) => renderSection(w, isExtra(w) && (hasMain || i > 0))).join('');
 
       const deletedHtml = deleted.length > 0 ? (() => {
         const id = `wod-deleted-${date}`;
@@ -722,16 +736,56 @@
       const weightHtml = renderWeightSuggestions(visible.length > 0 ? visible : wods);
 
       const plan = date && workoutPlans[date];
+      const blocked = plan ? aiBlockedReason() : '';
       const planTsStr = plan ? formatAdviceTimestamp(workoutPlansGeneratedAt) : '';
-      const planTsHtml = planTsStr ? `<div class="ai-coach-timestamp">gegenereerd ${planTsStr}</div>` : '';
-      const planHtml = plan ? `
+      const stale = plan && !blocked ? renderStaleNote(workoutPlansGeneratedAt) : '';
+      const planHtml = !plan ? '' : blocked ? `
         <div class="coach-plan">
           <div class="coach-plan-label">AI Coach Plan</div>
-          ${planTsHtml}
+          <div class="ai-stale">⚠️ ${escapeHtml(blocked)}</div>
+          ${aiGenButton('🧠 Nieuw plan maken', 'fetch_sugarwod.yml', {})}
+        </div>` : `
+        <div class="coach-plan">
+          <div class="coach-plan-label">AI Coach Plan</div>
+          ${planTsStr ? `<div class="ai-coach-timestamp">gegenereerd ${planTsStr}</div>` : ''}
+          ${stale}
           <div class="coach-plan-body">${safeMarkdown(plan)}</div>
-        </div>` : '';
+          ${stale ? aiGenButton('🧠 Plan verversen', 'fetch_sugarwod.yml', {}) : ''}
+        </div>`;
 
-      return sections + deletedHtml + weightHtml + planHtml;
+      const active = visible.length > 0 ? visible : wods;
+      return renderWodSafety(active) + planHtml + sections + deletedHtml
+        + (weightHtml ? wodFold('Gewichten (kg)', weightHtml) : '');
+    }
+
+    function wodFold(title, html) {
+      if (!html) return '';
+      return `<details class="wod-fold" onclick="event.stopPropagation()"><summary>${escapeHtml(title)}</summary>${html}</details>`;
+    }
+
+    // Splits de coach-notities in info (score, tijd, kg), jouw niveau (Intermediate) en
+    // de rest. Is er geen eigen niveau of is dat "As Written", dan blijft mine leeg.
+    function parseAthleteNotes(raw) {
+      const lines = stripHtml(raw || '').replace(/\*\*/g, '').split('\n').map(l => l.trimEnd());
+      const LEVEL = /^\s*(beginner|intermediate(?:\s*l\d)?|advanced|rx\+?)\s*:?\s*$/i;
+      const info = [], levels = [];
+      let cur = null;
+      for (const l of lines) {
+        const m = l.match(LEVEL);
+        if (m) { cur = { name: m[1].trim(), body: [] }; levels.push(cur); continue; }
+        if (cur) cur.body.push(l);
+        else if (l.trim() && !/^\s*(scaling options?|beg:.*|kilograms?:?(\s*n\/a)?)\s*:?\s*$/i.test(l)) info.push(l.trim());
+      }
+      levels.forEach(l => { l.text = l.body.join('\n').trim(); });
+      const real = levels.filter(l => l.text);
+      const isMine = l => /^intermediate/i.test(l.name);
+      const mineLevels = real.filter(l => isMine(l) && !/^as written/i.test(l.text));
+      const fmt = l => `${l.name}\n${l.text}`;
+      return {
+        info: info.join(' · '),
+        mine: mineLevels.length === 1 ? mineLevels[0].text : mineLevels.map(fmt).join('\n\n'),
+        others: real.filter(l => !isMine(l)).map(fmt).join('\n\n'),
+      };
     }
 
     function _wodSafeKey(title) {
