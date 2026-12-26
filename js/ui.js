@@ -84,7 +84,7 @@
         bar = document.createElement('div');
         bar.id = 'sync-bar';
         bar.className = 'sync-bar';
-        bar.onclick = () => switchTab('acties');
+        bar.onclick = () => openActies('beheer');
         document.body.appendChild(bar);
       }
       if (_syncJobs.size === 0) { bar.classList.remove('show'); return; }

@@ -86,7 +86,7 @@
       const sports = Object.entries(L.sport7).filter(([, m]) => m > 0).sort((a, b) => b[1] - a[1])
         .map(([k, m]) => `<span class="load-chip">${escapeHtml(k)} ${Math.round(m)}′</span>`).join('');
       if (compact) {
-        return `<div class="load-compact" onclick="switchTab('acties')">
+        return `<div class="load-compact" onclick="openActies('status')">
           <span>Belasting 7:28</span>
           <strong style="color:${L.zone.color}">${L.acwr.toFixed(2)} · ${L.zone.label}</strong>
         </div>${warn ? `<div class="load-warn">⚠️ ${escapeHtml(warn)}</div>` : ''}`;
@@ -249,7 +249,7 @@
         ? `${bad[0].name} ${bad[0].failUrl ? 'mislukt' : Math.round(maxH) + 'u oud'}`
         : `${bad.length} bronnen ${failed ? `(${failed} mislukt)` : `tot ${Math.round(maxH)}u oud`}`;
       const tip = bad.map(s => s.name).join(', ');
-      return `<div class="today-pill today-pill-warn" onclick="switchTab('acties')" title="${escapeHtml(tip)}">⚠️ ${escapeHtml(txt)}</div>`;
+      return `<div class="today-pill today-pill-warn" onclick="openActies('beheer')" title="${escapeHtml(tip)}">⚠️ ${escapeHtml(txt)}</div>`;
     }
 
     // ── Prestatievoorspeller (5K + 12-minutentest) ────────────────────────
@@ -343,12 +343,12 @@
         options: {
           responsive: true, maintainAspectRatio: false, animation: false, locale: 'nl-NL',
           plugins: {
-            legend: { labels: { color: muted, boxWidth: 12, font: { size: 11 } } },
+            legend: { labels: { color: muted, boxWidth: 12, font: { size: 12 } } },
             tooltip: { callbacks: { afterLabel: ctx => ctx.datasetIndex === 0 ? `5K ≈ ${_fmtMin(t.series[ctx.dataIndex].p5k)}` : '' } },
           },
           scales: {
-            x: { ticks: { color: muted, font: { size: 10 } }, grid: { display: false } },
-            y: { ticks: { color: muted, font: { size: 10 } }, grid: { color: 'rgba(128,128,128,.15)' } },
+            x: { ticks: { color: muted, font: { size: 12 } }, grid: { display: false } },
+            y: { ticks: { color: muted, font: { size: 12 } }, grid: { color: 'rgba(128,128,128,.15)' } },
           },
         },
       });

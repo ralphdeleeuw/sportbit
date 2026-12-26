@@ -9,8 +9,8 @@ Brede verkenning van wat de (uitgebreide) Huppa-app aan data aanbiedt:
 3. Kijkt in eerdere lessen of het nieuwe 'workouts'-veld gevuld wordt.
 
 De repo is publiek, dus in de Actions-log komt alléén structuur (veldnamen,
-types, aantallen) — geen waarden/persoonsgegevens. Volledige responses gaan
-naar de gist als 'huppa_explore.json'.
+types, aantallen) — geen waarden/persoonsgegevens. De responses gaan, zonder
+namen en foto-links, naar de gist als 'huppa_explore.json'.
 """
 
 import json
@@ -23,6 +23,8 @@ from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import requests
+
+from huppa_discover import anonymize
 
 API = "https://api.huppa.app"
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -275,7 +277,7 @@ def main():
         r = requests.patch(
             f"https://api.github.com/gists/{gist_id}",
             headers={"Authorization": f"token {token}", "Accept": "application/vnd.github+json"},
-            json={"files": {GIST_FILENAME: {"content": json.dumps(results, indent=2, default=str)}}},
+            json={"files": {GIST_FILENAME: {"content": json.dumps(anonymize(results), indent=2, default=str)}}},
             timeout=30,
         )
         log.info("Gist '%s' opgeslagen: %s", GIST_FILENAME, r.status_code)

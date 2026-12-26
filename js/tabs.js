@@ -28,7 +28,7 @@
       getInjuries().filter(i => i.status !== 'hersteld').forEach(i => {
         const bits = [i.severity, i.status === 'herstellend' ? 'herstellend' : '', _isWorsened(i) ? 'verergerd' : ''].filter(Boolean);
         const tip = i.description ? ` title="${escapeHtml(i.description)}"` : '';
-        pills.push(`<div class="today-pill today-pill-injury" onclick="switchTab('acties')"${tip}>🩹 ${escapeHtml(i.area)}${bits.length ? ` <span>· ${escapeHtml(bits.join(', '))}</span>` : ''}</div>`);
+        pills.push(`<div class="today-pill today-pill-injury" onclick="openActies('status')"${tip}>🩹 ${escapeHtml(i.area)}${bits.length ? ` <span>· ${escapeHtml(bits.join(', '))}</span>` : ''}</div>`);
       });
       if (pills.length) h += `<div class="today-pills">${pills.join('')}</div>`;
 
@@ -243,7 +243,7 @@
       const header = `<div class="tab-page-header"><div class="tab-page-title">Kracht & PR's</div></div>`;
       let main = renderHuppaOverview();
       if (Object.keys(barbellLifts).length > 0) {
-        main += `<div class="section-title">Barbell Maxima</div>${renderBarbellSection()}`;
+        main = `<div class="section-title">Beste gewichten</div>${renderBarbellSection()}${main}`;
       }
       let h = '';
       if (personalRecords.length > 0) {
@@ -305,6 +305,11 @@
       const el = document.getElementById('plan-content');
       if (!el) return;
       let h = `<div class="tab-page-header"><div class="tab-page-title">Hardloopplan</div></div>`;
+      if (!hasActiveRunPlan()) {
+        el.innerHTML = h + renderNoRunPlan() + deskCols(renderPerformanceCard(), renderRunningPlanSection());
+        initPerformanceChart();
+        return;
+      }
       // On-demand AI-acties (kostenbesparing: niets draait meer automatisch)
       h += `<div class="ai-gen-toolbar">
         ${aiGenButton('🏃 Genereer plan', 'generate_running_workout.yml', {})}
@@ -327,10 +332,20 @@
       const isPushSubscribed = !!localStorage.getItem('huppa_push_subscribed');
 
       const header = `<div class="tab-page-header">
-        <div class="tab-page-title">Acties & Sync</div>
+        <div class="tab-page-title">Acties</div>
         <div class="acties-updated">Bijgewerkt · <span id="lastUpdated">${updLabel}</span></div>
+      </div>
+      <div class="acties-tabs" role="tablist">
+        <button role="tab" data-seg="status" onclick="showActiesPart('status')">Mijn status</button>
+        <button role="tab" data-seg="beheer" onclick="showActiesPart('beheer')">Beheer</button>
       </div>`;
       let h = '';
+
+      h += renderLoadCard();
+      h += renderInjuriesCard();
+      h += renderVacationCard();
+      const statusPart = h;
+      h = '';
 
       if (!isConfigured) {
         h += `<div class="acties-config">
@@ -354,11 +369,6 @@
       }
 
       h += renderFreshnessBlock();
-      h += renderLoadCard();
-      h += renderInjuriesCard();
-      h += renderVacationCard();
-      const actiesMain = h;
-      h = '';
 
       const wfs = [
         { btnId:'signupBtn', statusId:'signupStatus', lastRunId:'signupLastRun', workflowFile:'autosignup.yml', icon:'⚡', title:'Inschrijven', desc:'Huppa auto-inschrijving & Google Calendar sync', fn:'triggerSignup()', cls:'' },
@@ -418,13 +428,32 @@
 
       h += `<div id="barbellStatus" class="barbell-status"></div>`;
       h += renderDataSourcesBlock();
-      el.innerHTML = header + deskCols(actiesMain, h);
+      el.innerHTML = header + deskCols(statusPart, h);
+      // Zonder token of Gist ID werkt er nog niets: dan eerst naar de instellingen.
+      showActiesPart(isConfigured ? _actiesPart : 'beheer');
 
       const savedTok = localStorage.getItem('huppa_github_token');
       const tokVis = document.getElementById('githubToken-vis');
       if (savedTok && tokVis) tokVis.value = savedTok;
 
       if (savedTok) loadWorkflowLastRuns(savedTok);
+    }
+
+    // Op de telefoon één deel tegelijk; op desktop staan beide kolommen naast elkaar.
+    let _actiesPart = 'status';
+    function showActiesPart(part) {
+      _actiesPart = part;
+      const tab = document.getElementById('tab-acties');
+      tab.dataset.part = part;
+      tab.querySelectorAll('.acties-tabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.seg === part);
+        b.setAttribute('aria-selected', b.dataset.seg === part);
+      });
+    }
+
+    function openActies(part) {
+      showActiesPart(part);
+      switchTab('acties');
     }
 
     function _saveActiesConfig() {
