@@ -56,6 +56,21 @@ Het GitHub-token in de app moet een **fine-grained token** zijn met alleen
 *Actions: read/write* op deze repo en *Gists: read/write* (uitleg staat in de app
 onder Acties → Instellingen).
 
+## Overstappen naar een nieuwe Gist
+
+Een Gist bewaart alle oude versies. Met de workflow `gist_overstap.yml` verhuis je de
+data naar een nieuwe geheime Gist zonder geschiedenis:
+
+1. Draai de stap `kopieer`.
+2. Open `gist.github.com`, kies "RalphFit data (nieuw)" en kopieer het ID uit de link.
+3. Zet het ID in het repo-secret `GIST_ID`.
+4. Zet het ID in de app: Acties → Beheer → Instellingen wijzigen (op elk apparaat).
+5. Maak de Claude-connector opnieuw aan met het nieuwe ID in de URL.
+6. Draai de stap `controleer`. Pas als die slaagt kan de oude Gist weg.
+
+De Vercel-omgevingsvariabelen hoeven niet aangepast te worden (tenzij
+`ALLOWED_GIST_ID` is ingesteld). Doe stap 1 t/m 4 vlak na elkaar.
+
 ## Code-indeling
 
 - `js/` — PWA, één bestand per onderdeel; `main.js` laadt als laatste.

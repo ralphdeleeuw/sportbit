@@ -1,0 +1,33 @@
+name: Gist-overstap
+
+on:
+  workflow_dispatch:
+    inputs:
+      stap:
+        description: "proef = alleen testen, kopieer = nieuwe Gist maken, controleer = na de overstap"
+        type: choice
+        options: [proef, kopieer, controleer]
+        default: proef
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gist-state
+  cancel-in-progress: false
+
+jobs:
+  overstap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Overstap
+        env:
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GITHUB_TOKEN: ${{ secrets.GIST_TOKEN }}
+          STAP: ${{ inputs.stap }}
+        run: python3 gist_overstap.py "$STAP"
