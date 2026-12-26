@@ -1,0 +1,39 @@
+name: Tijdelijk — Gist opschonen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gist-state
+  cancel-in-progress: false
+
+jobs:
+  opschonen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GITHUB_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          pip install -q requests
+          python3 - <<'PY'
+          import os, requests
+          from gist_utils import patch_gist
+          doel = {"huppa_discovery.json", "huppa_explore.json"}
+          gid, tok = os.environ["GIST_ID"], os.environ["GITHUB_TOKEN"]
+          def namen():
+              r = requests.get(f"https://api.github.com/gists/{gid}", headers={"Authorization": f"token {tok}"}, timeout=20)
+              r.raise_for_status()
+              return set(r.json()["files"])
+          voor = namen()
+          weg = doel & voor
+          if weg:
+              patch_gist(gid, tok, {n: None for n in weg})
+          na = namen()
+          print("verwijderd:", sorted(voor - na), "| aantal bestanden:", len(voor), "->", len(na))
+          assert not doel & na
+          PY
