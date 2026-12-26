@@ -10,6 +10,7 @@
     let recoveryAdviceFromHistory = false; // true als advies uit history komt i.p.v. vandaag
     let recoveryAdviceGeneratedAt = null; // ISO timestamp NL tijd
     let workoutPlansGeneratedAt = null; // ISO timestamp NL tijd
+    let aiSafety = null; // {version, injuries_key} — AI-teksten door plan_safety.py gecontroleerd
     let personalRecords = [];
     let benchmarkWorkouts = [];
     let workoutLog = {};   // {date: entry} from workout_log.json
@@ -121,7 +122,7 @@
     function getWodText(dayOffset) {
       const dt = new Date();
       dt.setDate(dt.getDate() + dayOffset);
-      const dateStr = dt.toISOString().slice(0, 10);
+      const dateStr = localIso(dt);
       // Only return WOD text for classes the user is actually attending
       const isSignedUp = dayOffset >= 0
         ? _upcomingCrossfit.some(e => e.date === dateStr)
@@ -135,7 +136,7 @@
     function getAllActivityText(dayOffset) {
       const dt = new Date();
       dt.setDate(dt.getDate() + dayOffset);
-      const dateStr = dt.toISOString().slice(0, 10);
+      const dateStr = localIso(dt);
       const parts = [];
 
       // CrossFit WOD (only if signed up)
@@ -172,7 +173,7 @@
     function getCompletedLoadForDay(dayOffset) {
       const dt = new Date();
       dt.setDate(dt.getDate() + dayOffset);
-      const dateStr = dt.toISOString().slice(0, 10);
+      const dateStr = localIso(dt);
       const runTypes = ['run', 'running', 'trailrun', 'treadmill', 'jog'];
       const intervalsActs = ((intervalsData?.activities || {}).by_date || {})[dateStr] || [];
       const stravaActs = (stravaData?.activities_by_date || {})[dateStr] || [];
@@ -212,10 +213,10 @@
       }
 
       // Recommendations: upcoming running workouts
-      const todayStr    = new Date().toISOString().slice(0, 10);
-      const tomorrowStr = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-      const day2Str     = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-      const day3Str     = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+      const todayStr    = localIso();
+      const tomorrowStr = localIso(new Date(Date.now() + 86400000));
+      const day2Str     = localIso(new Date(Date.now() + 2 * 86400000));
+      const day3Str     = localIso(new Date(Date.now() + 3 * 86400000));
 
       const upcomingRuns = (runningPlanData?.workouts || []).filter(w =>
         w.date === todayStr || w.date === tomorrowStr

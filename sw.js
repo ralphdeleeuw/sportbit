@@ -1,4 +1,4 @@
-const CACHE = 'sportbit-v25';
+const CACHE = 'sportbit-v26';
 const ASSETS = [
   '/sportbit/',
   '/sportbit/index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   '/sportbit/js/ui.js',
   '/sportbit/js/push.js',
   '/sportbit/js/state.js',
+  '/sportbit/js/safety.js',
   '/sportbit/js/wod.js',
   '/sportbit/js/activities.js',
   '/sportbit/js/data.js',
@@ -24,9 +25,19 @@ const ASSETS = [
   '/sportbit/icon-maskable.svg',
 ];
 
+// Externe bibliotheken: nodig om offline te kunnen starten (zelfde URL's als index.html).
+const LIBS = [
+  'https://cdn.jsdelivr.net/npm/marked@18.1.3/lib/marked.umd.js',
+  'https://cdn.jsdelivr.net/npm/dompurify@3.4.17/dist/purify.min.js',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js',
+];
+
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS))
+    caches.open(CACHE).then(async c => {
+      await c.addAll(ASSETS);
+      await Promise.allSettled(LIBS.map(u => c.add(u))); // mag mislukken
+    })
   );
   self.skipWaiting();
 });
@@ -63,6 +74,9 @@ self.addEventListener('fetch', e => {
   // GitHub API-verzoeken altijd passthrough (geen cache)
   if (url.hostname === 'api.github.com') return;
 
+  // no-store = bewuste verbindingstest of verse data: nooit uit of in de cache
+  if (e.request.method !== 'GET' || e.request.cache === 'no-store') return;
+
   // Network-first voor alles: altijd verse code en data, cache als fallback
   e.respondWith(
     fetch(e.request)
@@ -73,8 +87,16 @@ self.addEventListener('fetch', e => {
         }
         return res;
       })
-      .catch(() => caches.match(e.request).then(cached =>
-        cached || caches.match('/sportbit/index.html')
-      ))
+      .catch(async () => {
+        // ignoreSearch: de voorraad bevat de bestanden zonder ?v=…
+        const cached = await caches.match(e.request) || await caches.match(e.request, { ignoreSearch: true })
+          || (e.request.mode === 'navigate' && await caches.match('/sportbit/index.html'));
+        if (!cached) return Response.error();
+        // Markeren als "uit de cache", zodat de app weet dat er geen verbinding is.
+        if (cached.type === 'opaque') return cached;
+        const headers = new Headers(cached.headers);
+        headers.set('x-sw-cache', '1');
+        return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
+      })
   );
 });

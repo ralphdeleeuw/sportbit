@@ -208,9 +208,9 @@
       }
 
       // Collect past run dates from Intervals/Strava not already in the plan
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localIso();
       const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 42);
-      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const cutoffStr = localIso(cutoff);
       const runTypes = ['run', 'running', 'trailrun', 'treadmill', 'jog'];
       const planDates = new Set(workouts.map(s => s.date));
 

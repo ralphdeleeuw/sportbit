@@ -38,10 +38,13 @@
         const label = recoveryAdviceFromHistory
           ? `Coach-advies (${recoveryAdviceHistory[recoveryAdviceHistory.length-1].date})`
           : 'AI coach-advies';
+        const blocked = aiBlockedReason();
+        const stale = aiIsStale(recoveryAdviceGeneratedAt);
         const tsStr = formatAdviceTimestamp(recoveryAdviceGeneratedAt);
         coach = `<details class="da-coach">
-          <summary><span class="ai-coach-label">${label}</span>${tsStr ? `<span class="ai-coach-timestamp">${tsStr}</span>` : ''}</summary>
-          <div class="ai-coach-body">${safeMarkdown(recoveryAdvice)}</div>
+          <summary><span class="ai-coach-label">${stale || blocked ? '⏳ Verouderd advies' : label}</span>${tsStr ? `<span class="ai-coach-timestamp">${tsStr}</span>` : ''}</summary>
+          ${blocked ? `<div class="ai-stale">⚠️ ${escapeHtml(blocked)}</div>`
+            : `${renderStaleNote(recoveryAdviceGeneratedAt)}<div class="ai-coach-body">${safeMarkdown(recoveryAdvice)}</div>`}
         </details>`;
       } else {
         coach = `<div class="ai-coach-empty">Nog geen AI coach-advies.</div>`;
@@ -58,7 +61,7 @@
 
       // Next two activities — include today's already-done crossfit so they stay
       // visible on the Vandaag tab until midnight (for quick reference after class)
-      const todayStr = now.toISOString().slice(0, 10);
+      const todayStr = localIso(now);
       const todayDone = past
         .filter(e => e.date === todayStr)
         .map(e => ({ ...e, _src: 'crossfit' }));
@@ -67,7 +70,7 @@
       // Open Gym programma: toon als standalone blok wanneer het programma
       // bestaat voor vandaag of morgen maar het event nog niet als kaart zichtbaar is
       // (bijv. omdat autosignup nog niet heeft gedraaid en de state nog niet bijgewerkt is).
-      const tomorrowStr = (() => { const d = new Date(now); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10); })();
+      const tomorrowStr = (() => { const d = new Date(now); d.setDate(d.getDate()+1); return localIso(d); })();
       const openGymAlreadyInCards = displayItems.slice(0, 3).some(
         e => (e.title || '').toLowerCase().includes('open gym') &&
              openGymProgram && e.date === openGymProgram.for_date

@@ -2658,3 +2658,16 @@
       .desk-cols { gap: 0 40px; }
       .tab-screen { padding-left: 56px; padding-right: 56px; }
     }
+
+/* ── Veiligheid, verouderd advies en inklapbare WOD-delen ── */
+.wod-safety { margin: 0 0 .85rem; padding: .7rem .85rem; background: rgba(255,76,43,.08); border: 1px solid rgba(255,76,43,.35); border-radius: 8px; font-size: .85rem; line-height: 1.5; color: #ffd9cf; }
+.wod-safety > div + div { margin-top: .45rem; }
+.ai-stale { font-size: .8rem; line-height: 1.45; color: #ffd27a; margin: .35rem 0 .5rem; }
+.card-wod .coach-plan { margin: 0 0 .85rem; }
+.wod-info { font-size: .78rem; color: var(--muted); margin-bottom: .4rem; }
+.wod-level { font-size: .75rem; font-weight: 600; color: #e8b800; margin-bottom: .15rem; }
+.wod-fold { margin-top: .5rem; border-top: 1px solid var(--border); }
+.wod-fold > summary { min-height: 44px; display: flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--muted); list-style: none; }
+.wod-fold > summary::-webkit-details-marker { display: none; }
+.wod-fold > summary::after { content: '▾'; margin-left: auto; color: var(--accent); }
+.wod-fold[open] > summary::after { content: '▴'; }

@@ -35,7 +35,7 @@ opstarten direct getoond. Trek omlaag op Vandaag/Schema om te verversen.
 | Workflow | Wanneer |
 |----------|---------|
 | `autosignup.yml` | dagelijks 23:13, 01:41 en 03:17 UTC + weekoverzicht zo 17:03 UTC |
-| `fetch_health_data.yml` | elke 4 uur op :13 |
+| `fetch_health_data.yml` | elke 4 uur via Vercel Cron (`mcp/vercel.json`); vangnet 05:43 en 17:43 UTC |
 | `fetch_sugarwod.yml` | dagelijks 04:37 UTC |
 | `cancel_running_workout.yml` | elke 4 uur op :43 |
 | `sync_to_gcal.yml` | dagelijks 07:22 UTC |
@@ -61,6 +61,8 @@ onder Acties → Instellingen).
 - `js/` — PWA, één bestand per onderdeel; `main.js` laadt als laatste.
 - `fetch_sugarwod.py` — SugarWOD-scrape + health-orchestratie;
   `sugarwod_coach.py` (AI-coaching) en `sugarwod_config.py` (profiel/constanten).
+- `plan_safety.py` + `js/safety.js` — harde grenzen op AI-advies (max. gewicht, verboden bewegingen
+  bij blessures); test: `python3 -m unittest test_plan_safety`. Houd beide synchroon.
 - `fetch_*.py` — databronnen; `generate_*.py` — AI-generatie; `gist_utils.py`,
   `notify.py` — gedeelde helpers.
 - `pr_alerts.py`, `notify_failure.py` — meldingen.

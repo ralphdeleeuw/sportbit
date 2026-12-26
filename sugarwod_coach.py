@@ -7,9 +7,11 @@ from datetime import date as date_cls, datetime, timedelta
 
 from bs4 import BeautifulSoup
 
+import plan_safety
 from injuries import format_injuries_prompt
 
 from sugarwod_config import (  # noqa: E501
+    AMS,
     DINNER_TIME,
     BREAKFAST,
     _MAIN_KEYWORDS,
@@ -121,7 +123,7 @@ def _compute_acwr(
     Acute window = last 7 days, chronic window = last 28 days (sports science standard).
     Returns None if insufficient data.
     """
-    today = date_cls.today()
+    today = datetime.now(AMS).date()  # Actions draait in UTC
 
     # Build per-day load from intervals.icu (all Garmin activities, most comprehensive)
     intervals_by_date: dict = {}
@@ -730,6 +732,10 @@ def generate_recovery_advice(
 - TSB < -30: High risk — genuine overload, real fatigue requiring recovery
 A negative TSB within the optimal range (-10 to -30) means the athlete is accumulating productive training stress. Do NOT treat this as a reason to hold back unless combined with HRV suppression, sleep disruption, or subjective fatigue markers."""
 
+    next_workout_text = _strip_html(
+        f"{(upcoming_workout or {}).get('title', '')} {(upcoming_workout or {}).get('description', '')}")
+    safety_rules = plan_safety.rules_prompt(barbell_lifts, injuries, next_workout_text)
+
     prompt = f"""You are an experienced CrossFit coach. Give short, personal recovery advice for today.
 
 {tsb_zone_note}
@@ -765,17 +771,23 @@ Provide advice on:
 2. **Intensity advice** — go full throttle, train controlled, or deliberately scale today?
 3. **One concrete tip** for the next workout taking recovery into account (e.g. pacing, scaling choice, specific movement){"  If 'Conditions next training' is provided, factor the weather and air quality into this tip: heat (feels-like > 25°C) or high humidity → emphasise hydration and consider scaling intensity; storm/heavy rain → flag this for outdoor/conditioning work; AQI > 100 → advise caution with high-intensity breathing-heavy efforts." if env_block else ""}
 
-When referring to dates, always use the exact date (e.g. "Thursday 19 March"), NEVER vague terms like "yesterday" or "the day before yesterday".
-Be direct, practical and concise. Maximum 160 words. Write in English. No introduction."""
+{safety_rules}
+When referring to dates, always use the exact date (e.g. "donderdag 19 maart"), NEVER vague terms like "gisteren" or "eergisteren".
+Be direct, practical and concise. Maximum 160 words. Write in Dutch (keep CrossFit movement names in English), with the headings **Herstel**, **Intensiteit** and **Tip**. No introduction."""
 
     try:
         log.info("Generating recovery advice")
-        message = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=500,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        advice = message.content[0].text.strip()
+
+        def _call(messages: list[dict]) -> str:
+            message = client.messages.create(
+                model="claude-sonnet-4-6",
+                max_tokens=800,
+                messages=messages,
+            )
+            return message.content[0].text.strip()
+
+        advice = plan_safety.checked_generate(
+            _call, prompt, barbell_lifts, injuries, next_workout_text)
         log.info("Recovery advice generated (%d chars)", len(advice))
         return advice
     except Exception as exc:
@@ -1060,6 +1072,10 @@ def generate_workout_plans(
                     lines.append(line)
                 personal_event_context = "\n" + "\n".join(lines) + "\n"
 
+        workout_text = f"{title} {description}"
+        strength = plan_safety.is_strength(title, description)
+        safety_rules = plan_safety.rules_prompt(barbell_lifts, injuries, workout_text, strength)
+
         prompt = f"""You are an experienced CrossFit coach. Generate a concise, practical execution plan.
 
 Athlete: {athlete_profile['name']}
@@ -1087,17 +1103,23 @@ Provide a plan with:
 4. **Skill tip**: If one or more focus areas appear in this workout, give one targeted improvement tip specifically aimed at reaching RX level for that movement faster (technique, drills, mindset). Skip this section if none of the focus areas are present.
 5. **Nutrition**: include this section only if a dinner meal is known — consider the training time: is the meal a good recovery meal (evening training) or proper preparation (morning training)? One sentence.
 
-Be direct and concise. Maximum 210 words. No introduction."""
+{safety_rules}
+Be direct and concise. Maximum 210 words. Write in Dutch (keep CrossFit movement names in English). No introduction."""
 
         try:
             log.info("Generating AI plan for %s (%s)", date, title)
-            message = client.messages.create(
-                # Kostenbesparing: Sonnet 4.6 ($3/$15 per 1M tokens) i.p.v. Opus ($5/$25).
-                model="claude-sonnet-4-6",
-                max_tokens=700,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            plan_text = message.content[0].text.strip()
+
+            def _call(messages: list[dict]) -> str:
+                message = client.messages.create(
+                    # Kostenbesparing: Sonnet 4.6 ($3/$15 per 1M tokens) i.p.v. Opus ($5/$25).
+                    model="claude-sonnet-4-6",
+                    max_tokens=1000,
+                    messages=messages,
+                )
+                return message.content[0].text.strip()
+
+            plan_text = plan_safety.checked_generate(
+                _call, prompt, barbell_lifts, injuries, workout_text, strength)
             plans[date] = plan_text
             log.info("Plan generated for %s (%d chars)", date, len(plan_text))
         except Exception as exc:

@@ -2,8 +2,9 @@ name: Refresh Health Data
 
 on:
   schedule:
-    # Elke 4 uur op :13 (00:13, 04:13, … UTC) — bewust niet op :00 (GitHub vertraagt die runs)
-    - cron: '13 */4 * * *'
+    # Hoofdstarter is Vercel Cron, elke 4 uur (mcp/vercel.json → mcp/api/cron-health.ts),
+    # want GitHub start geplande runs vaak uren te laat. Dit zijn alleen vangnet-runs.
+    - cron: '43 5,17 * * *'
   workflow_dispatch:
     inputs:
       skip_strava:

@@ -139,7 +139,7 @@
         _upcomingCrossfit = upcoming;
         _pastCrossfit     = past;
         _upcomingAppointments = appointments.filter(e => isUpcoming(e.date, e.time));
-        const cutoffRun = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })();
+        const cutoffRun = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return localIso(d); })();
         const upcomingPersonal = personalEvents.filter(e => isUpcoming(e.date, e.time || null));
         const upcomingRuns = runningPlanData
           ? (runningPlanData.workouts || [])
@@ -153,18 +153,18 @@
           ...upcomingRuns,
         ].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const maxDateStr = (() => { const d = new Date(); d.setDate(d.getDate() + 8); return d.toISOString().slice(0, 10); })();
+        const todayStr = localIso();
+        const maxDateStr = (() => { const d = new Date(); d.setDate(d.getDate() + 8); return localIso(d); })();
         // Ook de afgelopen 7 dagen tonen, zodat je een late afmelding achteraf
         // nog kunt markeren; late afmeldingen van deze maand blijven zichtbaar.
-        const _cancelFrom = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return d.toISOString().slice(0, 10); })();
+        const _cancelFrom = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return localIso(d); })();
         const _monthStart = todayStr.slice(0, 7) + '-01';
         const recentCancelled = cancelled.filter(e => e.date <= maxDateStr
           && (e.date >= _cancelFrom || (e.late_cancel && e.date >= _monthStart)));
 
         const classDates = new Set(signedUp.map(e => e.date));
         const cutoff21 = new Date(); cutoff21.setDate(cutoff21.getDate() - 21);
-        const cutoffStr = cutoff21.toISOString().slice(0, 10);
+        const cutoffStr = localIso(cutoff21);
         const activityDates = new Set([
           ...Object.keys((intervalsData?.activities || {}).by_date || {}),
           ...Object.keys((stravaData?.activities_by_date) || {}),
@@ -235,7 +235,7 @@
         const allPendingSlots = [];
         for (let i = 1; i <= _horizon; i++) {
           const d = new Date(); d.setDate(d.getDate() + i);
-          const dateStr = d.toISOString().slice(0, 10);
+          const dateStr = localIso(d);
           for (const [jsDay, time] of CROSSFIT_SCHEDULE) {
             // Afgemelde lessen boekt de inschrijfrobot niet opnieuw: niet als gepland tellen.
             if (d.getDay() === jsDay && !signedUpKeys.has(`${dateStr}_${time}`) && !cancelledKeys.has(`${dateStr}_${time}`) && !isOnVacation(dateStr)) {
