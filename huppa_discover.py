@@ -18,6 +18,7 @@ Usage:
 import json
 import logging
 import os
+import re
 import sys
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -33,7 +34,7 @@ PARTICIPANT_HINTS = (
     "participant", "attendee", "attendance", "roster", "member",
     "occurrenceuser", "occurrenceusers", "users", "user", "booking",
     "bookings", "waitlist", "avatar", "profilepicture", "firstname",
-    "lastname", "initial",
+    "lastname", "initial", "trainer", "staff", "leaderboard",
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -93,6 +94,22 @@ def find_participant_fields(body, path: str = "", out: list = None, depth: int =
         if body:
             find_participant_fields(body[0], f"{path}[0]", out, depth + 1)
     return out
+
+
+def anonymize(value, key: str = "", person: bool = False):
+    """Vervang persoonsgegevens: de resultaten gaan naar openbare Actions-logs en de Gist.
+
+    De structuur (velden, types, aantallen) blijft staan; tekst binnen deelnemersvelden
+    en alle namen, e-mailadressen en foto-links worden "<verborgen>".
+    """
+    person = person or any(hint in key.lower() for hint in PARTICIPANT_HINTS)
+    if isinstance(value, dict):
+        return {k: anonymize(v, k, person) for k, v in value.items()}
+    if isinstance(value, list):
+        return [anonymize(v, key, person) for v in value]
+    if isinstance(value, str) and key != "status" and (person or re.search(r"email|phone|image|photo|(first|last|full|user)_?name", key, re.I)):
+        return "<verborgen>"
+    return value
 
 
 def save_to_gist(gist_id: str, token: str, data: dict) -> None:
@@ -195,12 +212,12 @@ def main():
         else:
             items = raw.get("data", raw.get("occurrences", []))
 
-        results["raw_occurrences"][date_str] = items  # volledig raw, geen normalisatie
+        results["raw_occurrences"][date_str] = anonymize(items)
 
         for evt in items:
             status = (evt.get("occurrenceUser") or {}).get("status")
             if status == "confirmed" and booked_event is None:
-                booked_event = evt
+                booked_event = anonymize(evt)
                 log.info("Eerste geboekte les gevonden: %s op %s", evt.get("name"), date_str)
 
     # Val terug op een willekeurige les als er niets geboekt staat: deelnemers
@@ -234,7 +251,7 @@ def main():
             if key in results["endpoints"]:
                 continue
             log.info("Probeer: GET %s %s", path, params or "")
-            result = try_endpoint(session, url, params or None)
+            result = anonymize(try_endpoint(session, url, params or None))
             results["endpoints"][key] = result
             if result["status"] == 200:
                 findings = find_participant_fields(result["body"])

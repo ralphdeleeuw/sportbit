@@ -266,6 +266,31 @@ def _load_fitness_context(gist_id: str, token: str) -> dict:
 
 # ── Context samenvatten voor Claude ───────────────────────────────────────────
 
+RESTART_AFTER_DAYS = 28
+
+
+def _program_week(health_input: dict, running_plan: dict, today: date) -> tuple[int, str | None, str | None]:
+    """(weeknummer, startdatum, herstartdatum) van het hardloopprogramma.
+
+    Na meer dan 28 dagen zonder geplande training begint het programma opnieuw in
+    week 1. Anders zou het weeknummer doortellen en een plan na maanden pauze meteen
+    met zware intervallen starten. Een herstart gaat vóór health_input.program_start_date,
+    dat zelf weer vóór de opgeslagen plan_start_date gaat.
+    """
+    restarted = running_plan.get("restarted_on")
+    last = max((w.get("date") or "" for w in running_plan.get("workouts") or []), default="")
+    if last and last < (today - timedelta(days=RESTART_AFTER_DAYS)).isoformat():
+        restarted = today.isoformat()
+        log.info("Laatste geplande training was %s — programma herstart in week 1", last)
+    start = restarted or health_input.get("program_start_date") or running_plan.get("plan_start_date")
+    if not start:
+        return running_plan.get("week_number", 1), None, None
+    try:
+        return max(1, (today - date.fromisoformat(start)).days // 7 + 1), start, restarted
+    except ValueError:
+        return running_plan.get("week_number", 1), start, restarted
+
+
 def _next_weekday(weekday: int) -> date:
     """Geeft de eerstvolgende datum voor een gegeven weekdag (0=ma, 1=di, ..., 5=za)."""
     today = date.today()
@@ -353,18 +378,7 @@ def _build_claude_context(ctx: dict) -> str:
     running_plan = ctx["running_plan"]
     health_input = ctx.get("health_input") or {}
 
-    # Weeknummer: health_input.program_start_date heeft prioriteit (override voor correctie),
-    # daarna de opgeslagen plan_start_date, anders week 1.
-    week_number = 1
-    plan_start_str = health_input.get("program_start_date") or running_plan.get("plan_start_date")
-    if plan_start_str:
-        try:
-            start_date = date.fromisoformat(plan_start_str)
-            week_number = max(1, (today - start_date).days // 7 + 1)
-        except ValueError:
-            week_number = running_plan.get("week_number", 1)
-    else:
-        week_number = running_plan.get("week_number", 1)
+    week_number, _, _ = _program_week(health_input, running_plan, today)
 
     # Aantal sessies deze week (instelbaar via health_input.json "sessions_per_week")
     sessions_per_week = int(health_input.get("sessions_per_week", 2))
@@ -1807,7 +1821,8 @@ def _estimate_12min_distance_m(specs: list[dict]) -> int | None:
 
 
 def _save_plan_to_gist(
-    gist_id: str, token: str, specs: list[dict], week_number: int, program_start_date: str | None = None
+    gist_id: str, token: str, specs: list[dict], week_number: int, program_start_date: str | None = None,
+    restarted_on: str | None = None,
 ) -> None:
     # Bewaar de originele programma-startdatum zodat het weeknummer correct blijft accumuleren.
     # Gebruik alleen de eerste workoutdatum als er nog geen programma-startdatum is.
@@ -1819,6 +1834,8 @@ def _save_plan_to_gist(
         "plan_start_date": plan_start,
         "workouts": specs,
     }
+    if restarted_on:
+        plan["restarted_on"] = restarted_on
     if estimated_12min_m is not None:
         plan["estimated_12min_distance_m"] = estimated_12min_m
         log.info("Geschatte 12-min testafstand: %dm (doel: 2200m, comfortabel: 2400m)", estimated_12min_m)
@@ -1920,7 +1937,8 @@ def main() -> None:
                 # Sla bijgewerkte specs (nieuwe garmin_workout_ids) terug op
                 week_num = plan.get("week_number", 1)
                 plan_start = plan.get("plan_start_date")
-                _save_plan_to_gist(gist_id, github_token, specs, week_num, program_start_date=plan_start)
+                _save_plan_to_gist(gist_id, github_token, specs, week_num, program_start_date=plan_start,
+                                   restarted_on=plan.get("restarted_on"))
         return
 
     log.info("Laden fitnessdata uit Gist...")
@@ -1961,16 +1979,7 @@ def main() -> None:
     running_plan = ctx.get("running_plan", {})
     health_input = ctx.get("health_input") or {}
     today = date.today()
-    # health_input.program_start_date heeft prioriteit (voor handmatige correctie)
-    plan_start_str = health_input.get("program_start_date") or running_plan.get("plan_start_date")
-    if plan_start_str:
-        try:
-            start = date.fromisoformat(plan_start_str)
-            week_number = max(1, (today - start).days // 7 + 1)
-        except ValueError:
-            week_number = running_plan.get("week_number", 1)
-    else:
-        week_number = 1
+    week_number, plan_start_str, restarted_on = _program_week(health_input, running_plan, today)
     for s in specs:
         s.setdefault("week_number", week_number)
 
@@ -2019,7 +2028,8 @@ def main() -> None:
         _push_to_garmin_connect(specs, garmin_email, garmin_password, old_specs=old_plan_specs)
 
     # Sla NA Garmin-push op zodat garmin_workout_id in het gist-plan terechtkomt
-    _save_plan_to_gist(gist_id, github_token, specs, week_number, program_start_date=plan_start_str or None)
+    _save_plan_to_gist(gist_id, github_token, specs, week_number,
+                       program_start_date=plan_start_str or None, restarted_on=restarted_on)
 
     ical = _generate_ical(specs)
     _save_ical_to_gist(gist_id, github_token, ical)

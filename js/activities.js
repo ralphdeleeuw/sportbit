@@ -43,9 +43,9 @@
       const lab = times.map((s, i) => {
         const pct = Math.round((s || 0) / total * 100);
         if (pct < 5) return '';
-        return `<span style="color:${colors[i] || '#888'};font-size:0.7rem">${labels[i]} ${pct}%</span>`;
+        return `<span style="color:${colors[i] || '#888'};font-size:12px">${labels[i]} ${pct}%</span>`;
       }).filter(Boolean).join(' ');
-      const head = heading ? `<div style="font-size:0.68rem;color:#6a9a7a;margin-bottom:0.15rem">${heading}</div>` : '';
+      const head = heading ? `<div style="font-size:12px;color:#6a9a7a;margin-bottom:0.15rem">${heading}</div>` : '';
       return `<div style="margin-top:0.4rem">${head}
         <div style="height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,0.1)">${bars}</div>
         <div style="margin-top:0.2rem;display:flex;gap:0.5rem;flex-wrap:wrap">${lab}</div>
@@ -105,7 +105,7 @@
             const labels = act.hr_zone_times.map((s, i) => {
               const pct = Math.round(s / total * 100);
               if (pct < 5) return '';
-              return `<span style="color:${zColors[i] || '#888'};font-size:0.7rem">${zLabels[i]} ${pct}%</span>`;
+              return `<span style="color:${zColors[i] || '#888'};font-size:12px">${zLabels[i]} ${pct}%</span>`;
             }).filter(Boolean).join(' ');
             hrZoneHtml = `<div style="margin-top:0.4rem">
               <div style="height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,0.1)">${bars}</div>
@@ -144,6 +144,7 @@
       if (!runningPlanData) return '';
       const workouts = runningPlanData.workouts || [];
       if (workouts.length === 0) return '';
+      if (!hasActiveRunPlan()) return renderPastRunSessions(workouts);
 
       const weekBadge = runningPlanData.week_number
         ? `<span class="run-badge">Week ${runningPlanData.week_number}</span>` : '';
@@ -201,7 +202,7 @@
           </div>
           <div class="run-5k-bar-track" style="position:relative">
             <div class="run-5k-bar-fill" style="width:${pct}%"></div>
-            <div style="position:absolute;top:-8px;left:${eisPct}%;transform:translateX(-50%);font-size:10px;color:#ff9800" title="Fase 1 eis">▼${defEis}m</div>
+            <div style="position:absolute;top:-8px;left:${eisPct}%;transform:translateX(-50%);font-size:12px;color:#ff9800" title="Fase 1 eis">▼${defEis}m</div>
           </div>
           <div class="run-5k-sub">${statusText} · fase 2: ${defStreef}m</div>
         </div>`;
@@ -263,6 +264,30 @@
         ${progressHtml}
         ${phaseOverviewHtml}
         <div class="cards">${cardsHtml}</div>`;
+    }
+
+    // Een plan telt als actief zolang er een training op de planning staat, of er in
+    // de afgelopen 7 dagen nog een was (tussen twee weekplannen in).
+    function hasActiveRunPlan() {
+      const from = new Date(); from.setDate(from.getDate() - 7);
+      const fromStr = localIso(from);
+      return (runningPlanData?.workouts || []).some(w => !w.cancelled && w.date >= fromStr);
+    }
+
+    // Zonder actief plan: alleen de oude trainingen, ingeklapt.
+    function renderPastRunSessions(workouts) {
+      const past = [...workouts].sort((a, b) => b.date.localeCompare(a.date));
+      return wodFold(`Vorig plan (${past.length} ${past.length === 1 ? 'training' : 'trainingen'})`,
+        `<div class="cards">${past.map(s => renderRunEventCard(s, 0, 'plan')).join('')}</div>`);
+    }
+
+    function renderNoRunPlan() {
+      const last = runningPlanData?.generated_at;
+      return `<div class="no-plan">
+        <div class="no-plan-title">Geen actief hardloopplan</div>
+        <div class="no-plan-text">${last ? `Je vorige plan is van ${formatDate(localIso(new Date(last)))}. ` : ''}Een nieuw plan houdt rekening met je blessures, herstel en CrossFit-lessen.</div>
+        ${aiGenButton('🏃 Nieuw plan starten', 'generate_running_workout.yml', {})}
+      </div>`;
     }
 
     function getRunPhaseInfo(w) {

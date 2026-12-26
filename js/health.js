@@ -274,17 +274,17 @@
           const baselineTitle = baselineRange ? ` (basislijn ${baselineRange})` : '';
           const col = hrvColor ? ` style="color:${hrvColor}"` : '';
           const statusBadge = (hrvIcon && hrvStatus)
-            ? ` <span style="color:${hrvColor};font-size:0.85em">${hrvIcon} ${hrvStatus}</span>` : '';
+            ? ` <span style="color:${hrvColor};font-size:12px">${hrvIcon} ${hrvStatus}</span>` : '';
           const trendData = intervalsData?.hrv_trend;
           const trendBadge = (() => {
             if (!trendData || Math.abs(trendData.delta_ms) < 0.5) return '';
             const up = trendData.delta_ms > 0;
             const col2 = up ? '#2ecc71' : '#f39c12';
             const arrow = up ? '↑' : '↓';
-            return ` <span style="color:${col2};font-size:0.78em" title="HRV trend (${trendData.days_used} dagen): ${trendData.prev_avg}ms → ${trendData.recent_avg}ms">${arrow}${Math.abs(trendData.delta_ms)}ms</span>`;
+            return ` <span style="color:${col2};font-size:12px" title="HRV trend (${trendData.days_used} dagen): ${trendData.prev_avg}ms → ${trendData.recent_avg}ms">${arrow}${Math.abs(trendData.delta_ms)}ms</span>`;
           })();
           let hrvStr = `HRV <strong${col} title="Vandaag${baselineTitle}">${Math.round(w.hrv)}ms</strong>${statusBadge}${trendBadge}`;
-          if (w.hrv_sdnn != null) hrvStr += ` <span style="color:#888;font-size:0.8em">SDNN ${Math.round(w.hrv_sdnn)}ms</span>`;
+          if (w.hrv_sdnn != null) hrvStr += ` <span style="color:#888;font-size:12px">SDNN ${Math.round(w.hrv_sdnn)}ms</span>`;
           p.push(hrvStr);
         }
         if (w.resting_hr != null)  p.push(`RHR <strong>${w.resting_hr}bpm</strong>`);
@@ -379,7 +379,7 @@
       }
       if (aqi) {
         const aqiColor = aqi.value <= 50 ? '#2ecc71' : aqi.value <= 100 ? '#f39c12' : '#e74c3c';
-        parts.push(`<span class="aqi-badge" style="background:${aqiColor}">AQI ${aqi.value}</span>`);
+        parts.push(`<span class="aqi-badge" style="background:${aqiColor};color:#000">AQI ${aqi.value}</span>`);
       }
       return parts.length ? `<div class="env-badge">${parts.join(' · ')}</div>` : '';
     }
@@ -398,25 +398,49 @@
       return renderBarbellTable();
     }
 
+    // Hoogste gewicht van een lift + bij hoeveel herhalingen: {kg, rm}, of null.
+    function bestOfLift(rms) {
+      const best = Object.entries(rms || {}).filter(([, v]) => typeof v === 'number' && v > 0)
+        .sort((a, b) => b[1] - a[1] || parseInt(a[0]) - parseInt(b[0]))[0];
+      return best ? { rm: best[0], kg: best[1] } : null;
+    }
+
     function renderBarbellTable() {
-      const lifts = Object.entries(barbellLifts).sort((a, b) => a[0].localeCompare(b[0], 'nl'));
-      if (lifts.length === 0) return '<div class="empty" style="padding:1rem">Geen barbell data</div>';
-      const rows = lifts.map(([name, rms]) => {
-        const rmRows = Object.entries(rms).sort((a, b) => {
-          const n = s => parseInt(s.replace('RM',''));
-          return n(a[0]) - n(b[0]);
-        }).map(([rm, val]) =>
-          `<div class="barbell-rm-row">
-            <span class="barbell-rm-label">${rm}</span>
-            <span class="barbell-rm-val">${val} kg</span>
-          </div>`
-        ).join('');
-        return `<div class="barbell-lift-item">
-          <div class="barbell-lift-name">${escapeHtml(name)}</div>
-          <div class="barbell-rm-list">${rmRows}</div>
+      // Oefeningen zonder gewicht hebben hier geen waarde en blijven weg.
+      const lifts = Object.entries(barbellLifts)
+        .map(([name, rms]) => ({ name, rms, best: bestOfLift(rms) }))
+        .filter(l => l.best);
+      if (lifts.length === 0) return '<div class="empty" style="padding:1rem">Geen gewichten bekend</div>';
+
+      const top = TOP_LIFTS.map(n => lifts.find(l => l.name === n)).filter(Boolean);
+      const rest = lifts.filter(l => !top.includes(l)).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+      const row = l => {
+        const others = Object.entries(l.rms).filter(([rm]) => rm !== l.best.rm)
+          .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+          .map(([rm, kg]) => `${rm} ${kg}`).join(' · ');
+        return `<div class="lift-row" data-name="${escapeHtml(l.name.toLowerCase())}">
+          <div><div class="lift-name">${escapeHtml(l.name)}</div>${others ? `<div class="lift-other">${escapeHtml(others)}</div>` : ''}</div>
+          <div class="lift-best">${l.best.kg} kg<span>${escapeHtml(l.best.rm)}</span></div>
         </div>`;
-      }).join('');
-      return `<div class="barbell-lift-list">${rows}</div>`;
+      };
+      return `<input type="search" id="liftSearch" class="config-input lift-search" placeholder="Zoek een oefening…"
+          aria-label="Zoek een oefening" autocomplete="off" oninput="filterLifts(this.value)">
+        <div class="lift-list">${top.map(row).join('')}</div>
+        <details class="wod-fold" id="liftRest"><summary>Alle andere oefeningen (${rest.length})</summary>
+          <div class="lift-list">${rest.map(row).join('')}</div></details>
+        <div id="liftNone" class="injury-empty" hidden>Geen oefening gevonden.</div>`;
+    }
+
+    // Zoekt in alle lifts; elk woord moet voorkomen ("clean hang" vindt Hang Clean).
+    function filterLifts(query) {
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      let hits = 0;
+      document.querySelectorAll('.lift-row').forEach(r => {
+        r.hidden = !words.every(w => r.dataset.name.includes(w));
+        if (!r.hidden) hits++;
+      });
+      document.getElementById('liftRest').open = words.length > 0;
+      document.getElementById('liftNone').hidden = hits > 0;
     }
 
     function initBarbellChart() {

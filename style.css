@@ -10,8 +10,8 @@
       --purple: #9a70ff;
       --neutral: #f0b429;
       --text: #f0f0f0;
-      --muted: #888;
-      --faint: #555;
+      --muted: #a0a0a0;
+      --faint: #8c8c8c;
       --border: #252525;
       --border-subtle: #1e1e1e;
       --radius: 20px;
@@ -78,7 +78,7 @@
       gap: 3px;
     }
     .nav-btn span {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--faint);
       font-weight: 400;
       letter-spacing: 0.03em;
@@ -124,7 +124,7 @@
     /* ── Today tab header ──────────────────────────────────── */
     .today-header { padding: 14px 0 4px; position: relative; }
     .today-date {
-      font-size: 11px; color: #666; font-weight: 500;
+      font-size: 12px; color: #666; font-weight: 500;
       letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2px;
     }
     .today-greeting {
@@ -154,10 +154,10 @@
     }
     .stat-value.accent { color: var(--accent); }
     .stat-label {
-      font-size: 10px; color: var(--faint); font-weight: 500;
+      font-size: 12px; color: var(--faint); font-weight: 500;
       text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px;
     }
-    .stat-sub { font-size: 10px; color: #444; margin-top: 1px; }
+    .stat-sub { font-size: 12px; color: #444; margin-top: 1px; }
 
     header {
       margin-bottom: 3rem;
@@ -165,7 +165,7 @@
     }
 
     .label {
-      font-size: 0.7rem;
+      font-size: 12px;
       letter-spacing: 0.2em;
       text-transform: uppercase;
       color: var(--accent);
@@ -252,7 +252,7 @@
     }
 
     .log-section-title {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--muted);
@@ -378,7 +378,7 @@
     }
 
     .stat-label {
-      font-size: 0.7rem;
+      font-size: 12px;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.1em;
@@ -481,7 +481,7 @@
       font-family: 'Bebas Neue', sans-serif;
       font-size: 17px; color: var(--accent); letter-spacing: 0.04em;
     }
-    .card-coach { font-size: 11px; color: var(--muted); letter-spacing: 0.01em; }
+    .card-coach { font-size: 12px; color: var(--muted); letter-spacing: 0.01em; }
 
     .card-right { text-align: right; flex-shrink: 0; padding-left: 8px; }
 
@@ -491,7 +491,7 @@
     .card-date.cancelled-date { color: var(--accent2); }
 
     .card-relative-day {
-      font-size: 11px; color: var(--muted); margin-top: 2px;
+      font-size: 12px; color: var(--muted); margin-top: 2px;
     }
 
     /* WOD expand */
@@ -592,10 +592,10 @@
     }
     .ai-coach-toggle-left { display: flex; flex-direction: column; gap: 4px; }
     .ai-coach-label {
-      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
       text-transform: uppercase; color: var(--accent);
     }
-    .ai-coach-timestamp { font-size: 11px; color: var(--faint); }
+    .ai-coach-timestamp { font-size: 12px; color: var(--faint); }
     .ai-coach-toggle .wod-chevron { color: var(--accent); transition: transform 0.2s; }
     .ai-coach-block.open .wod-chevron { transform: rotate(180deg); }
     .ai-coach-content { display: none; margin-top: 14px; }
@@ -647,7 +647,7 @@
     .next-class-inner { padding: 16px; }
     .next-class-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
     .next-class-eyebrow {
-      font-size: 10px; color: var(--faint); font-weight: 600;
+      font-size: 12px; color: var(--faint); font-weight: 600;
       letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px;
     }
     .next-class-title {
@@ -687,15 +687,15 @@
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;
     }
     .run-progress-title {
-      font-size: 10px; color: var(--faint); font-weight: 600;
+      font-size: 12px; color: var(--faint); font-weight: 600;
       letter-spacing: 0.12em; text-transform: uppercase;
     }
-    .run-progress-badge { font-size: 11px; color: var(--info); font-weight: 600; }
+    .run-progress-badge { font-size: 12px; color: var(--info); font-weight: 600; }
     .run-progress-bar-wrapper { position: relative; }
     .run-progress-markers { position: relative; height: 24px; }
     .run-marker {
       position: absolute; transform: translateX(-50%);
-      font-size: 10px; color: var(--faint); white-space: nowrap;
+      font-size: 12px; color: var(--faint); white-space: nowrap;
     }
     .run-marker.accent { color: var(--accent); font-weight: 600; }
     .run-progress-track { height: 6px; background: #222; border-radius: 3px; }
@@ -731,7 +731,7 @@
     .wod-section-header .wod-section-title { margin-bottom: 0; }
 
     .wod-section-title {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--accent);
@@ -756,7 +756,7 @@
     }
 
     .athlete-notes-label {
-      font-size: 0.63rem;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: #e8b800;
@@ -787,7 +787,7 @@
 
     .wod-override-badge {
       display: inline-block;
-      font-size: 0.6rem;
+      font-size: 12px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: #4db8ff;
@@ -826,7 +826,7 @@
 
     .wod-deleted-toggle {
       margin-top: 0.7rem;
-      font-size: 0.7rem;
+      font-size: 12px;
       color: var(--muted);
       cursor: pointer;
       user-select: none;
@@ -864,7 +864,7 @@
       background: none;
       border: 1px solid #2a5c2a;
       color: #6cba6c;
-      font-size: 0.7rem;
+      font-size: 12px;
       cursor: pointer;
       padding: 0.2rem 0.55rem;
       border-radius: 5px;
@@ -887,7 +887,7 @@
     }
 
     .strava-block-label {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: #fc4c02;
@@ -916,7 +916,7 @@
     }
 
     .run-block-label {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: #00c853;
@@ -941,13 +941,13 @@
       content: ''; flex: 1; height: 1px; background: var(--border);
     }
     .run-section-divider span {
-      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
       text-transform: uppercase; color: var(--muted);
     }
 
     .run-badge {
       display: inline-block;
-      font-size: 0.65rem;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.04em;
       padding: 0.1rem 0.45rem;
@@ -966,14 +966,14 @@
       display: flex; align-items: center; gap: 6px;
     }
     .run-freq-label {
-      font-size: 0.72rem; color: var(--muted);
+      font-size: 12px; color: var(--muted);
       width: 90px; flex-shrink: 0;
     }
     .run-freq-btns {
       display: flex; gap: 4px;
     }
     .run-freq-btn {
-      font-size: 0.72rem; font-weight: 700;
+      font-size: 12px; font-weight: 700;
       padding: 0.15rem 0.5rem; border-radius: 4px;
       border: 1px solid rgba(255,255,255,0.12);
       background: transparent; color: var(--muted);
@@ -985,14 +985,14 @@
       color: #000;
     }
     .run-freq-status {
-      font-size: 0.68rem; color: var(--muted);
+      font-size: 12px; color: var(--muted);
     }
     .run-freq-days-row {
       display: flex; gap: 4px;
       margin: 3px 0 0 94px;
     }
     .run-freq-day-btn {
-      font-size: 0.65rem; font-weight: 600;
+      font-size: 12px; font-weight: 600;
       padding: 0.1rem 0.32rem; border-radius: 3px;
       border: 1px solid rgba(255,255,255,0.1);
       background: transparent; color: var(--muted);
@@ -1036,7 +1036,7 @@
     }
 
     .run-5k-sub {
-      font-size: 0.7rem;
+      font-size: 12px;
       color: #4a8058;
       margin-top: 0.3rem;
     }
@@ -1045,7 +1045,7 @@
     .run-phase-toggle {
       display: flex; align-items: center; gap: 6px;
       background: none; border: none; cursor: pointer;
-      color: var(--muted); font-size: 0.72rem; font-weight: 600;
+      color: var(--muted); font-size: 12px; font-weight: 600;
       letter-spacing: 0.08em; text-transform: uppercase;
       padding: 4px 0; margin: 10px 0 4px;
     }
@@ -1076,7 +1076,7 @@
 
     .run-phase-week-num {
       flex: 0 0 42px;
-      font-size: 0.68rem; font-weight: 700;
+      font-size: 12px; font-weight: 700;
       color: var(--muted);
       padding-top: 1px;
     }
@@ -1084,7 +1084,7 @@
 
     .run-phase-label {
       display: inline-block;
-      font-size: 0.62rem; font-weight: 700;
+      font-size: 12px; font-weight: 700;
       letter-spacing: 0.05em; text-transform: uppercase;
       padding: 1px 6px; border-radius: 3px;
       color: #000; flex: 0 0 auto;
@@ -1093,16 +1093,16 @@
 
     .run-phase-sessions {
       flex: 1;
-      font-size: 0.72rem; color: #7a9080; line-height: 1.45;
+      font-size: 12px; color: #7a9080; line-height: 1.45;
     }
-    .run-phase-sessions span { color: #4a6055; font-size: 0.65rem; font-weight: 600; }
+    .run-phase-sessions span { color: #4a6055; font-size: 12px; font-weight: 600; }
 
     .run-reschedule-btn {
       background: none;
       border: 1px solid rgba(0,200,83,0.3);
       color: #00c853;
       border-radius: 4px;
-      font-size: 0.7rem;
+      font-size: 12px;
       padding: 0.15rem 0.45rem;
       cursor: pointer;
       margin-left: 0.3rem;
@@ -1153,7 +1153,7 @@
     }
 
     .weight-suggestions-label {
-      font-size: 0.65rem;
+      font-size: 12px;
       letter-spacing: 0.15em;
       text-transform: uppercase;
       color: #5ab070;
@@ -1175,7 +1175,7 @@
     }
 
     .coach-plan-label {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--accent);
@@ -1183,7 +1183,7 @@
       margin-bottom: 0.4rem;
     }
 
-    .coach-plan .ai-coach-timestamp { font-size: 10px; color: #5a7a3a; margin-bottom: 0.4rem; }
+    .coach-plan .ai-coach-timestamp { font-size: 12px; color: #5a7a3a; margin-bottom: 0.4rem; }
 
     .coach-plan-body {
       font-size: 0.82rem;
@@ -1322,7 +1322,7 @@
     .benchmark-table th {
       text-align: left;
       color: var(--muted);
-      font-size: 0.68rem;
+      font-size: 12px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       font-weight: 500;
@@ -1361,7 +1361,7 @@
     }
 
     .recovery-today-label {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: #9a70ff;
@@ -1369,7 +1369,7 @@
     }
 
     .recovery-tsb-badge {
-      font-size: 0.72rem;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.04em;
       padding: 0.1rem 0.45rem;
@@ -1390,7 +1390,7 @@
     }
 
     .recovery-data-row .rec-source {
-      font-size: 0.62rem;
+      font-size: 12px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: #7060a0;
@@ -1398,7 +1398,7 @@
     }
 
     .recovery-data-row .rec-avg {
-      font-size: 0.68rem;
+      font-size: 12px;
       font-weight: 400;
       color: #8070a8;
       margin-left: 2px;
@@ -1414,7 +1414,7 @@
     }
 
     .recovery-block-label {
-      font-size: 0.67rem;
+      font-size: 12px;
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: #6ab0ff;
@@ -1468,7 +1468,7 @@
       gap: 1.5rem;
     }
     .ds-section-title {
-      font-size: 0.65rem;
+      font-size: 12px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #7060a0;
@@ -1478,7 +1478,7 @@
     .ds-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.72rem;
+      font-size: 12px;
       overflow-x: auto;
       display: block;
     }
@@ -1498,7 +1498,7 @@
     }
     .ds-table tbody td:first-child { color: var(--muted); }
     .ds-null { color: #333; }
-    .ds-empty { font-size: 0.72rem; color: var(--muted); font-style: normal; }
+    .ds-empty { font-size: 12px; color: var(--muted); font-style: normal; }
     .chip-red    { color: var(--accent2); }
     .chip-blue   { color: #6ab0ff; }
     .chip-purple { color: #b070ff; }
@@ -1554,7 +1554,7 @@
       display: flex;
       gap: 1rem;
       margin-top: 6px;
-      font-size: 0.72rem;
+      font-size: 12px;
       color: var(--muted);
     }
 
@@ -1595,12 +1595,12 @@
     }
 
     .workflow-card-desc {
-      font-size: 0.72rem;
+      font-size: 12px;
       color: var(--muted);
     }
 
     .workflow-last-run {
-      font-size: 0.68rem;
+      font-size: 12px;
       color: var(--faint);
       min-height: 1em;
     }
@@ -1609,7 +1609,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem 1rem;
-      font-size: 0.72rem;
+      font-size: 12px;
       color: var(--muted);
       margin-top: 0.1rem;
     }
@@ -1631,12 +1631,12 @@
     .sync-status {
       margin-top: 4px;
       min-height: 1em;
-      font-size: 0.72rem;
+      font-size: 12px;
     }
 
     .barbell-status {
       margin-top: 4px;
-      font-size: 0.72rem;
+      font-size: 12px;
     }
 
     .barbell-status.ok { color: #4caf50; }
@@ -1669,7 +1669,7 @@
 
     /* ── Capacity badge ──────────────────────────────────────── */
     .capacity-badge {
-      font-size: 0.68rem;
+      font-size: 12px;
       color: var(--muted);
       background: var(--surface2);
       border: 1px solid var(--border);
@@ -1684,7 +1684,7 @@
 
     /* ── Maandtelling lessen (abonnement 13x/maand) ──────────── */
     .month-count-badge {
-      font-size: 0.66rem;
+      font-size: 12px;
       color: var(--muted);
       background: var(--surface2);
       border: 1px solid var(--border);
@@ -1704,7 +1704,7 @@
     .month-count-badge.pending.over { color: var(--accent2); opacity: 0.75; }
     .month-count-badge.late { color: #ffb74d; border-color: #5a4020; }
     .late-cancel-label {
-      font-size: 0.66rem;
+      font-size: 12px;
       color: #ffb74d;
       margin-left: 0.35rem;
       white-space: nowrap;
@@ -1736,7 +1736,7 @@
     }
     /* Geplande, nog niet ingeschreven lessen: gedempt achter de harde balk */
     .month-quota-fill.projected { background: var(--accent); opacity: 0.28; }
-    .month-quota-note { margin-top: 6px; font-size: 11px; color: var(--faint); }
+    .month-quota-note { margin-top: 6px; font-size: 12px; color: var(--faint); }
     .month-quota.full .month-quota-count,
     .month-quota.full .month-quota-note { color: var(--neutral); }
     .month-quota.full .month-quota-fill { background: var(--neutral); }
@@ -1754,7 +1754,7 @@
       font-variant-numeric: tabular-nums;
     }
     .huppa-months th {
-      font-size: 10px; font-weight: 500; color: var(--faint);
+      font-size: 12px; font-weight: 500; color: var(--faint);
       text-transform: uppercase; letter-spacing: 0.05em; text-align: right;
       padding: 8px 10px; border-bottom: 1px solid var(--border);
     }
@@ -1764,7 +1764,7 @@
     .huppa-months .huppa-credits { font-weight: 600; }
     .huppa-months .huppa-credits.full { color: var(--neutral); }
     .huppa-months .huppa-credits.over { color: var(--accent2); }
-    .huppa-meta { margin: 6px 0 18px; font-size: 11px; color: var(--faint); }
+    .huppa-meta { margin: 6px 0 18px; font-size: 12px; color: var(--faint); }
 
     /* ── Barbell lift table ──────────────────────────────────── */
     .barbell-lift-list {
@@ -1803,7 +1803,7 @@
       gap: 0.6rem;
     }
     .barbell-rm-label {
-      font-size: 0.68rem;
+      font-size: 12px;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -1839,7 +1839,7 @@
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 0.25rem 0.75rem;
-      font-size: 0.72rem;
+      font-size: 12px;
       font-family: 'DM Sans', sans-serif;
       color: var(--muted);
       cursor: pointer;
@@ -1859,7 +1859,7 @@
       border: 1px solid var(--accent);
       border-radius: 6px;
       padding: 0.15rem 0.65rem;
-      font-size: 0.7rem;
+      font-size: 12px;
       font-family: 'DM Sans', sans-serif;
       font-weight: 500;
       cursor: pointer;
@@ -1911,7 +1911,7 @@
       animation: fadeUp 0.3s ease both;
     }
     .add-event-form-title {
-      font-size: 0.7rem;
+      font-size: 12px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: #4db8ff;
@@ -1921,11 +1921,11 @@
     .add-event-fields { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
     .add-event-row { display: flex; gap: 0.6rem; align-items: flex-start; }
     .add-event-label {
-      font-size: 0.68rem;
+      font-size: 12px;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.07em;
-      width: 62px;
+      width: 80px;
       flex-shrink: 0;
       padding-top: 0.55rem;
     }
@@ -1980,7 +1980,7 @@
     .add-event-status.err { color: var(--accent2); }
 
     /* ── Acties tab — workflow cards ───────────────────────── */
-    .acties-updated { font-size: 11px; color: #444; }
+    .acties-updated { font-size: 12px; color: var(--muted); }
     .acties-config { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
     .config-input {
       background: #111; border: 1px solid #2a2a2a; border-radius: var(--radius-sm);
@@ -2001,7 +2001,7 @@
     .workflow-extras { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
     .workflow-check {
       display: flex; align-items: center; gap: 6px;
-      font-size: 12px; color: #777; cursor: pointer;
+      font-size: 12px; color: var(--muted); cursor: pointer;
     }
     .workflow-check input { accent-color: var(--accent); width: 14px; height: 14px; }
     .workflow-footer { display: flex; align-items: center; gap: 12px; }
@@ -2018,7 +2018,7 @@
     .workflow-btn.danger { background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.4); color: var(--accent2); }
     .workflow-btn:disabled { opacity: 0.5; cursor: default; }
     .workflow-status { font-size: 12px; color: var(--muted); }
-    .barbell-status { font-size: 11px; color: var(--faint); margin-top: 4px; padding: 8px 12px; background: var(--surface-deep); border-radius: 6px; }
+    .barbell-status { font-size: 12px; color: var(--faint); margin-top: 4px; padding: 8px 12px; background: var(--surface-deep); border-radius: 6px; }
     .barbell-status.ok { color: var(--success); }
     .barbell-status.fallback { color: var(--neutral); }
 
@@ -2030,7 +2030,7 @@
     }
     .pr-card.selected { background: rgba(232,255,60,0.07); border-color: rgba(232,255,60,0.3); }
     .pr-card-name {
-      font-size: 10px; color: var(--faint); font-weight: 600;
+      font-size: 12px; color: var(--faint); font-weight: 600;
       letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px;
     }
     .pr-card.selected .pr-card-name { color: var(--accent); }
@@ -2039,7 +2039,7 @@
       font-size: 30px; color: var(--text); letter-spacing: 0.04em;
     }
     .pr-card-unit { font-size: 14px; color: var(--faint); }
-    .pr-card-sub { font-size: 11px; color: var(--faint); margin-top: 2px; }
+    .pr-card-sub { font-size: 12px; color: var(--faint); margin-top: 2px; }
 
     /* ── Animations ─────────────────────────────────────────── */
     @keyframes fadeUp {
@@ -2078,7 +2078,7 @@
       align-items: flex-start;
     }
     .hw-card-eyebrow {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--faint);
       font-weight: 600;
       letter-spacing: 0.12em;
@@ -2136,7 +2136,7 @@
     .hw-exercise-name { font-size: 0.83rem; color: var(--text); font-weight: 500; }
     .hw-exercise-row.checked .hw-exercise-name { color: var(--purple); }
     .hw-exercise-detail {
-      font-size: 0.73rem;
+      font-size: 12px;
       color: var(--faint);
       text-align: right;
       flex-shrink: 0;
@@ -2149,7 +2149,7 @@
       flex: 1;
       min-width: 0;
     }
-    .hw-exercise-sub { font-size: 0.68rem; color: var(--faint); }
+    .hw-exercise-sub { font-size: 12px; color: var(--faint); }
     .hw-reps-block {
       flex-shrink: 0;
       text-align: right;
@@ -2159,7 +2159,7 @@
     .hw-reps-block.adjusted .hw-reps-num { color: var(--neutral); }
     .hw-exercise-row.checked .hw-reps-num { color: var(--purple); }
     .hw-section-label {
-      font-size: 0.7rem;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
@@ -2172,7 +2172,7 @@
     .hw-mob-priority-1 { opacity: 1; border-color: rgba(240, 180, 41, 0.3); }
     .hw-mob-priority-2 { opacity: 1; border-color: rgba(240, 180, 41, 0.5); background: rgba(240, 180, 41, 0.04); }
     .hw-mob-badge {
-      font-size: 0.58rem;
+      font-size: 12px;
       font-weight: 600;
       padding: 1px 5px;
       border-radius: 4px;
@@ -2191,7 +2191,7 @@
       border: 1px solid rgba(240, 180, 41, 0.2);
       border-radius: 8px;
     }
-    .hw-adj-banner span { font-size: 0.72rem; color: var(--neutral); }
+    .hw-adj-banner span { font-size: 12px; color: var(--neutral); }
     .hw-recommendations {
       display: flex;
       flex-direction: column;
@@ -2202,8 +2202,8 @@
       border: 1px solid rgba(77, 184, 255, 0.22);
       border-radius: 8px;
     }
-    .hw-recommendations span { font-size: 0.72rem; color: var(--info); line-height: 1.4; }
-    .hw-ai-note { font-size: 0.68rem; color: var(--muted); font-style: italic; }
+    .hw-recommendations span { font-size: 12px; color: var(--info); line-height: 1.4; }
+    .hw-ai-note { font-size: 12px; color: var(--muted); font-style: italic; }
     .hw-info-btn {
       background: none; border: none; cursor: pointer;
       color: var(--info); font-size: 0.82rem; line-height: 1;
@@ -2213,7 +2213,7 @@
     .hw-mob-info {
       display: none;
       padding: 4px 12px 8px 36px;
-      font-size: 0.7rem; color: var(--muted); line-height: 1.5;
+      font-size: 12px; color: var(--muted); line-height: 1.5;
     }
     .hw-mob-item.info-open .hw-mob-info { display: block; }
     .hw-mob-info-why { margin-top: 3px; color: var(--info); font-style: italic; }
@@ -2234,7 +2234,7 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 700;
       color: #1a1a1a;
       opacity: 0.8;
@@ -2251,7 +2251,7 @@
       min-width: 0;
     }
     .participant-names {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--muted);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2279,7 +2279,7 @@
       border-radius: 9px;
       background: var(--accent2);
       color: #fff;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       vertical-align: middle;
     }
@@ -2292,7 +2292,7 @@
     }
 
     .injury-empty {
-      font-size: 0.72rem;
+      font-size: 12px;
       color: var(--muted);
     }
 
@@ -2315,10 +2315,10 @@
 
     .injury-main { flex: 1 1 160px; min-width: 0; }
     .injury-area { font-size: 0.8rem; font-weight: 600; color: var(--text); }
-    .injury-desc { font-size: 0.72rem; color: var(--text); opacity: 0.85; margin-top: 1px; }
-    .injury-meta { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+    .injury-desc { font-size: 12px; color: var(--text); opacity: 0.85; margin-top: 1px; }
+    .injury-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .injury-history { margin-top: 4px; font-size: 0.68rem; color: var(--muted); }
+    .injury-history { margin-top: 4px; font-size: 12px; color: var(--muted); }
     .injury-history summary { cursor: pointer; color: var(--text); opacity: 0.8; }
     .injury-history ul { margin: 0.25rem 0 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
     .injury-hist-tag { font-weight: 600; }
@@ -2339,7 +2339,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-size: 0.68rem;
+      font-size: 12px;
       padding: 0.2rem 0.3rem;
     }
 
@@ -2363,7 +2363,7 @@
       border: 1px solid var(--accent2);
       border-radius: var(--radius-sm);
       color: var(--accent2);
-      font-size: 0.68rem;
+      font-size: 12px;
       font-weight: 600;
       line-height: 1;
       padding: 0.25rem 0.4rem;
@@ -2376,7 +2376,7 @@
       border: 1px solid #00c853;
       border-radius: var(--radius-sm);
       color: #00c853;
-      font-size: 0.68rem;
+      font-size: 12px;
       font-weight: 600;
       line-height: 1;
       padding: 0.25rem 0.4rem;
@@ -2508,7 +2508,7 @@
     /* ── Statuspillen (verouderde data, blessures) ─────────── */
     .today-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
     .today-pill {
-      font-size: .74rem; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+      font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
       max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
@@ -2535,29 +2535,29 @@
       opacity: .75;
     }
     .load-bar-mark { position: absolute; top: -2px; width: 4px; height: 14px; background: #fff; border-radius: 2px; transform: translateX(-2px); }
-    .load-bar-legend { position: relative; height: 14px; font-size: .68rem; color: var(--muted); margin-top: 4px; }
+    .load-bar-legend { position: relative; height: 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
     .load-bar-legend span { position: absolute; transform: translateX(-50%); }
     .load-bar-legend span:first-child { transform: none; }
     .load-bar-legend span:last-child { transform: translateX(-100%); }
     .load-warn { font-size: .8rem; color: #ffd27a; margin-top: 8px; line-height: 1.35; }
     .load-sports { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .load-chip { background: var(--surface2); border-radius: 50px; padding: 3px 10px; font-size: .74rem; color: var(--muted); }
+    .load-chip { background: var(--surface2); border-radius: 50px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
     .load-compact { display: flex; justify-content: space-between; font-size: .82rem; margin-top: 10px; color: var(--muted); }
 
     /* ── Prestatievoorspeller ─────────────────────────────── */
     .perf-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
     .perf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
     .perf-val { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--success); line-height: 1; }
-    .perf-lbl { font-size: .74rem; color: var(--muted); }
+    .perf-lbl { font-size: 12px; color: var(--muted); }
     .perf-goal { font-size: .82rem; margin-bottom: 8px; }
     .perf-chart-wrap { position: relative; height: 170px; }
-    .perf-note { font-size: .7rem; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+    .perf-note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
 
     /* ── Vakantiemodus & token-uitleg ─────────────────────── */
     .vac-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); }
     .vac-del { background: none; border: 0; color: var(--muted); font-size: 1rem; min-width: 36px; min-height: 36px; cursor: pointer; }
     .vac-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .vac-form label { display: flex; flex-direction: column; gap: 4px; font-size: .74rem; color: var(--muted); }
+    .vac-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     .vac-form input[type=date] {
       background: var(--surface2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px; font: inherit; font-size: .85rem; color-scheme: dark;
@@ -2671,3 +2671,41 @@
 .wod-fold > summary::-webkit-details-marker { display: none; }
 .wod-fold > summary::after { content: '▾'; margin-left: auto; color: var(--accent); }
 .wod-fold[open] > summary::after { content: '▴'; }
+
+/* ── Hardlopen zonder plan, lifts, Acties-delen ── */
+.no-plan { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.no-plan-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: .04em; }
+.no-plan-text { font-size: .85rem; line-height: 1.5; color: var(--muted); margin: 4px 0 8px; }
+.lift-search { font-size: 16px; margin-bottom: .6rem; }
+.lift-list { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 1rem; }
+.lift-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 48px; padding: .45rem 0; }
+.lift-row + .lift-row { border-top: 1px solid var(--border); }
+.lift-row[hidden] { display: none; }
+.lift-list:not(:has(.lift-row:not([hidden]))) { display: none; }
+.lift-name { font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; }
+.lift-other { font-size: 12px; color: var(--muted); }
+.lift-best { font-family: 'Bebas Neue', sans-serif; font-size: 1.25rem; color: var(--accent); text-align: right; white-space: nowrap; }
+.lift-best span { display: block; font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--muted); }
+#liftRest { margin-bottom: 1.5rem; }
+.acties-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.acties-tabs button { flex: 1; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 600 .9rem 'DM Sans', sans-serif; cursor: pointer; }
+.acties-tabs button.active { background: var(--accent); color: #000; }
+@media (min-width: 960px) { .acties-tabs { display: none; } }
+@media (max-width: 959px) {
+  #tab-acties[data-part=status] .desk-col-side, #tab-acties[data-part=beheer] .desk-col-main { display: none; }
+}
+
+/* ── Knoppen groot genoeg voor een vinger (44px) ── */
+#app button, #app summary, #app select, #app input:not([type=checkbox]), #app textarea, .toast-action { min-height: 44px; }
+#app button, #app summary { touch-action: manipulation; }
+#app .acties-token-details > summary, #app .token-help > summary, #app .injury-history > summary { padding-block: 12px; }
+#app .huppa-months th, #app .huppa-months td { padding-inline: 6px; letter-spacing: 0; }
+#app .workflow-check { min-height: 44px; }
+#app .workflow-check input { width: 20px; height: 20px; }
+#app .refresh-btn, #app .wod-edit-btn, #app .personal-edit-btn, #app .personal-delete-btn, #app .injury-del, #app .vac-del, #app .hw-info-btn { min-width: 44px; }
+#app .run-freq-row { flex-wrap: wrap; }
+#app .run-freq-btns { flex: 1; }
+#app .run-freq-btn { flex: 1; font-size: .85rem; }
+#app .run-freq-days-row { margin-left: 0; }
+#app .run-freq-day-btn { flex: 1; font-size: .85rem; }
+#app .section-title.collapsible { min-height: 44px; margin-bottom: 0; }

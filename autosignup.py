@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 import notify
+import sport_friends
 from gist_utils import file_content as gist_file_content
 from google_calendar_sync import GoogleCalendarSync
 
@@ -296,6 +297,10 @@ class GistStateManager:
             k: v for k, v in self.state["class_capacity"].items()
             if k[:10] >= cutoff
         }
+        # Ruim ook lessen op die nog met alle deelnemers en foto-links zijn opgeslagen.
+        for entry in self.state["class_capacity"].values():
+            if "participants" in entry:
+                entry["participants"] = sport_friends.only_friends(entry["participants"])
         self._save()
         log.info("Capacity data updated for %d slots.", len(capacity_updates))
 
@@ -413,11 +418,8 @@ class HuppaClient:
         occurrence_user_status = (evt.get("occurrenceUser") or {}).get("status")
         # Sinds de Huppa-update levert /users/me/occurrences ook de deelnemers
         # ("Erik H.", "Ralph D.", ...) met avatar-URL mee, net als in de app.
-        participants = [
-            {"name": p.get("name", ""), "avatar": p.get("avatar")}
-            for p in (evt.get("occurrenceParticipants") or [])
-            if p.get("name")
-        ]
+        # Privacy: alleen sportvrienden bewaren, als "Erik H." en zonder foto.
+        participants = sport_friends.only_friends(evt.get("occurrenceParticipants"))
         return {
             "id": evt.get("id"),
             # Huppa maakt een occurrence pas aan zodra iemand de les boekt. Tot

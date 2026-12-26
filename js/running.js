@@ -106,7 +106,7 @@
       let testHtml = '';
       if (m.test_result) {
         const t = m.test_result;
-        const badge = (ok, label) => `<span style="font-size:0.72rem;padding:0.1rem 0.45rem;border-radius:10px;color:${ok ? '#4caf50' : '#9a9a9a'};background:${ok ? 'rgba(76,175,80,0.18)' : 'rgba(150,150,150,0.12)'}">${ok ? '✓' : '✗'} ${label}</span>`;
+        const badge = (ok, label) => `<span style="font-size:12px;padding:0.1rem 0.45rem;border-radius:10px;color:${ok ? '#4caf50' : '#9a9a9a'};background:${ok ? 'rgba(76,175,80,0.18)' : 'rgba(150,150,150,0.12)'}">${ok ? '✓' : '✗'} ${label}</span>`;
         const statusText = t.goal_met
           ? (t.phase2_met ? '🏆 Streefdoel (fase 2) gehaald!' : `Nog ${t.phase2_goal_m - t.projected_12min_m} m tot fase 2`)
           : `Nog ${-t.delta_vs_goal_m} m tot de eis (fase 1)`;
@@ -134,9 +134,9 @@
           </tr>`;
         }).join('');
         const note = m.lap_alignment === 'partial'
-          ? '<div style="font-size:0.68rem;color:#8a9a8a;margin-top:0.2rem">≈ benaderde uitlijning (laps ≠ stappen)</div>'
+          ? '<div style="font-size:12px;color:#8a9a8a;margin-top:0.2rem">≈ benaderde uitlijning (laps ≠ stappen)</div>'
           : '';
-        tableHtml = `<table style="width:100%;border-collapse:collapse;font-size:0.74rem;color:#c0e8d0;margin-top:0.4rem">
+        tableHtml = `<table style="width:100%;border-collapse:collapse;font-size:12px;color:#c0e8d0;margin-top:0.4rem">
           <tr style="color:#6a9a7a;text-align:left">
             <th style="padding:0.15rem 0.4rem;font-weight:500">#</th>
             <th style="padding:0.15rem 0.4rem;font-weight:500">afst.</th>
@@ -160,8 +160,8 @@
 
       return `<div style="margin-top:0.6rem;padding:0.55rem 0.7rem;background:rgba(0,200,83,0.06);border:1px solid rgba(0,200,83,0.18);border-radius:8px">
         <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
-          <span style="font-size:0.7rem;letter-spacing:0.04em;color:#6a9a7a;text-transform:uppercase">Analyse · gepland vs werkelijk</span>
-          <span style="font-size:0.72rem;padding:0.1rem 0.45rem;border-radius:10px;color:${v.color};background:${v.bg}">${v.label}</span>
+          <span style="font-size:12px;letter-spacing:0.04em;color:#6a9a7a;text-transform:uppercase">Analyse · gepland vs werkelijk</span>
+          <span style="font-size:12px;padding:0.1rem 0.45rem;border-radius:10px;color:${v.color};background:${v.bg}">${v.label}</span>
         </div>
         ${testHtml}
         ${overall.length ? `<div style="font-size:0.8rem;color:#a0e8b0;margin-top:0.4rem;line-height:1.6">${overall.join(' · ')}</div>` : ''}
@@ -180,17 +180,17 @@
         const steps = (w.steps || []).map(_stepBriefLine).filter(Boolean).join(' · ');
         const dist = w.total_distance_km ? `${w.total_distance_km} km` : '';
         return `<div id="adj-${adj.id}" style="margin-top:0.6rem;padding:0.55rem 0.7rem;background:rgba(255,179,0,0.07);border:1px solid rgba(255,179,0,0.22);border-radius:8px" onclick="event.stopPropagation()">
-          <div style="font-size:0.7rem;letter-spacing:0.04em;color:#d4a017;text-transform:uppercase">💡 Coach stelt aanpassing voor</div>
+          <div style="font-size:12px;letter-spacing:0.04em;color:#d4a017;text-transform:uppercase">💡 Coach stelt aanpassing voor</div>
           <div style="font-size:0.82rem;color:#ffd966;margin-top:0.3rem"><strong>${escapeHtml(w.name || 'Aangepaste workout')}</strong>${dist ? ' · ' + dist : ''}</div>
           ${adj.rationale ? `<div style="font-size:0.76rem;color:#c8c0a0;margin-top:0.25rem;line-height:1.5">${escapeHtml(adj.rationale)}</div>` : ''}
-          ${steps ? `<div style="font-size:0.73rem;color:#a0a890;margin-top:0.3rem">${escapeHtml(steps)}</div>` : ''}
+          ${steps ? `<div style="font-size:12px;color:#a0a890;margin-top:0.3rem">${escapeHtml(steps)}</div>` : ''}
           <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap">
             <button class="run-reschedule-btn" style="color:#4caf50;border-color:rgba(76,175,80,0.3)"
               onclick="applyAdjustment('${adj.id}')">✓ Toepassen</button>
             <button class="run-reschedule-btn" style="color:#ff9800;border-color:rgba(255,152,0,0.3)"
               onclick="dismissAdjustment('${adj.id}')">✕ Negeren</button>
           </div>
-          <div id="adjstatus-${adj.id}" style="font-size:0.72rem;color:var(--muted);margin-top:0.4rem"></div>
+          <div id="adjstatus-${adj.id}" style="font-size:12px;color:var(--muted);margin-top:0.4rem"></div>
         </div>`;
       }).join('');
     }
@@ -297,7 +297,7 @@
                 ${reason ? `<div style="font-size:0.75rem;color:#a0a0a0;margin-bottom:0.5rem">Reden: ${escapeHtml(reason)}</div>` : ''}
                 <button class="run-reschedule-btn" style="color:#4caf50;border-color:rgba(76,175,80,0.3)"
                   onclick="undoCancelRun('${session.date}', '${cardId}')">↩ Ongedaan maken</button>
-                <div id="cancel-status-${cardId}" style="font-size:0.72rem;color:var(--muted);margin-top:0.4rem"></div>
+                <div id="cancel-status-${cardId}" style="font-size:12px;color:var(--muted);margin-top:0.4rem"></div>
               </div>
             </div>
           </div>`;
@@ -312,7 +312,7 @@
 
       const scheduledOverride = (healthInput || {})[sessionKey];
       const overrideNote = scheduledOverride
-        ? `<div style="font-size:0.7rem;color:#ffb300;margin-bottom:0.4rem">⚠ Verplaatst naar: ${scheduledOverride.replace('T', ' ')}</div>`
+        ? `<div style="font-size:12px;color:#ffb300;margin-bottom:0.4rem">⚠ Verplaatst naar: ${scheduledOverride.replace('T', ' ')}</div>`
         : '';
       const clearBtn = scheduledOverride
         ? `<button class="run-reschedule-btn" style="color:#ff6b6b;border-color:rgba(255,107,107,0.3)" onclick="clearRunReschedule('${sessionKey}', '${cardId}')">✕ Herstel standaard</button>`
@@ -330,7 +330,7 @@
                     onclick="saveAndSyncReschedule('${sessionKey}', '${cardId}', '${session.date}')">Opslaan & Sync Garmin</button>
             ${clearBtn}
           </div>
-          <div id="rsstatus-${cardId}" style="font-size:0.72rem;color:var(--muted);margin-top:0.4rem"></div>
+          <div id="rsstatus-${cardId}" style="font-size:12px;color:var(--muted);margin-top:0.4rem"></div>
         </div>` : '';
 
       const cancelFormId = `cancelform-${cardId}`;
@@ -344,7 +344,7 @@
                     id="cancelsave-${cardId}"
                     onclick="confirmCancelRun('${session.date}', '${cardId}')">✕ Bevestig annulering</button>
           </div>
-          <div id="cancel-status-${cardId}" style="font-size:0.72rem;color:var(--muted);margin-top:0.4rem"></div>
+          <div id="cancel-status-${cardId}" style="font-size:12px;color:var(--muted);margin-top:0.4rem"></div>
         </div>` : '';
 
       const rescheduleInWod = isUpcoming

@@ -308,7 +308,7 @@
 
       if (openGymProgramHtml) {
         const focusBadge = _prog.focus_summary
-          ? `<div class="card-wod-preview" style="padding:0.25rem 0.8rem 0.1rem;font-size:0.72rem;color:var(--accent);opacity:0.85">${escapeHtml(_prog.focus_summary)}</div>`
+          ? `<div class="card-wod-preview" style="padding:0.25rem 0.8rem 0.1rem;font-size:12px;color:var(--accent);opacity:0.85">${escapeHtml(_prog.focus_summary)}</div>`
           : '';
         return `
           <div class="card has-wod" style="animation-delay:${delay}s" onclick="toggleWod(this, event)">

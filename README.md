@@ -61,6 +61,7 @@ onder Acties → Instellingen).
 - `js/` — PWA, één bestand per onderdeel; `main.js` laadt als laatste.
 - `fetch_sugarwod.py` — SugarWOD-scrape + health-orchestratie;
   `sugarwod_coach.py` (AI-coaching) en `sugarwod_config.py` (profiel/constanten).
+- `sport_friends.py` — bewaart van andere sporters alleen je sportvrienden (lijst in `js/core.js`), zonder foto
 - `plan_safety.py` + `js/safety.js` — harde grenzen op AI-advies (max. gewicht, verboden bewegingen
   bij blessures); test: `python3 -m unittest test_plan_safety`. Houd beide synchroon.
 - `fetch_*.py` — databronnen; `generate_*.py` — AI-generatie; `gist_utils.py`,
