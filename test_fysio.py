@@ -119,6 +119,13 @@ class Fysio(unittest.TestCase):
         appts = {"a": {"date": self.t0, "time": "17:30", "title": "Fysio OREC"}}
         self.assertEqual(self.go(Client(self.slots, booked=["kapot"]), {}, dict(appts))["appointments"], appts)
 
+    def test_reads_requests_from_gist(self):
+        for name, content in (("fysio_requests.json", '{"k": {"action": "book"}}'), ("ander.json", "{}")):
+            resp = mock.Mock(json=lambda: {"files": {name: {"content": content}}})
+            with mock.patch.object(a.requests, "get", return_value=resp):
+                got = a.GistStateManager("g", "t").load_fysio_requests()
+            self.assertEqual(got, {"k": {"action": "book"}} if name.startswith("fysio") else {})
+
     def test_failed_load_never_saves(self):
         with mock.patch.object(a.requests, "get", side_effect=RuntimeError), \
                 mock.patch.object(a.requests, "patch") as patch:

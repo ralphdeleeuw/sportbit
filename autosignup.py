@@ -30,7 +30,7 @@ import requests
 
 import notify
 import sport_friends
-from gist_utils import file_content as gist_file_content, load_gist, patch_gist
+from gist_utils import file_content as gist_file_content, patch_gist
 from google_calendar_sync import GoogleCalendarSync
 
 # ──────────────────────────────────────────────────────────────
@@ -285,8 +285,10 @@ class GistStateManager:
         self._save()
 
     def load_fysio_requests(self) -> dict[str, dict]:
-        raw = load_gist(self.gist_id, self.token).get(FYSIO_REQUESTS_FILE)
-        return json.loads(raw) if raw else {}
+        resp = requests.get(f"https://api.github.com/gists/{self.gist_id}", headers=self.headers, timeout=10)
+        resp.raise_for_status()
+        meta = resp.json().get("files", {}).get(FYSIO_REQUESTS_FILE)
+        return json.loads(gist_file_content(meta, self.token) or "{}") if meta else {}
 
     def finish_fysio_requests(self, handled: dict[str, dict]):
         """Haal uitgevoerde aanvragen weg; wat intussen in de app is gewijzigd blijft staan."""
@@ -1024,10 +1026,6 @@ def sync_fysio(client: HuppaClient, state: GistStateManager, sync_calendar: bool
     log.info("Fysio: %d tijden (%s), %d aanvragen afgehandeld, %d wachten.", len(out),
              ", ".join(f"{d}: {len(days[d])}" for d in dates if d in days),
              len(handled), len(requests_) - len(handled))
-    sample = next((e for slots in days.values() for e in slots.values()), None)
-    if sample:
-        log.info("Fysio voorbeeld: %s", {k: sample.get(k) for k in (
-            "name", "starts_at", "ends_at", "available_slots", "credit_cost", "is_eligible_to_book")})
 
 
 def send_weekly_summary(email: str, password: str, subdomain: str):
