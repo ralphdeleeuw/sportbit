@@ -11,6 +11,9 @@ hardloopschema's maken. De PWA (`index.html` + `js/`) toont alles op de telefoon
   zo 09:00) via Huppa, incl. Google Agenda-sync. Haalt ook het Huppa-maandoverzicht op
   (abonnement, late afmeldingen, no-shows, gevolgde lessen). **Vakantiemodus** pauzeert dit
   voor een datumbereik.
+- **Fysio OREC (dinsdag)**: de app toont onder Schema de vrije tijden 8 weken vooruit; tik op
+  een tijd om te boeken of af te melden. Kost geen credit. Is het boekingsvenster in Huppa nog
+  dicht, dan blijft de aanvraag staan en probeert de nachtelijke run het opnieuw.
 - **Data verzamelen** elke 4 uur (health) en dagelijks (SugarWOD).
 - **AI-coaching on-demand**: herstel-advies, workout-plannen, hardloopschema,
   open gym-programma, thuistraining (alleen via knoppen in de app — kostenbesparing).

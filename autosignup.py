@@ -10,6 +10,7 @@ Usage:
     python3 autosignup.py --live           # actually sign up
     python3 autosignup.py --days 8         # look ahead 8 days (default: 8)
     python3 autosignup.py --live --sync-calendar  # sign up and sync to Google Calendar
+    python3 autosignup.py --live --fysio   # alleen fysio: tijden ophalen, aanvragen uit de app uitvoeren
 
 State management:
     A GitHub Gist is used to persist state between runs (signed up / manually cancelled events).
@@ -29,7 +30,7 @@ import requests
 
 import notify
 import sport_friends
-from gist_utils import file_content as gist_file_content
+from gist_utils import file_content as gist_file_content, load_gist, patch_gist
 from google_calendar_sync import GoogleCalendarSync
 
 # ──────────────────────────────────────────────────────────────
@@ -60,6 +61,14 @@ def is_appointment(name: str | None) -> bool:
     """
     return "fysio" in (name or "").lower()
 
+
+# Fysio OREC zit op dinsdag in de box. De app toont de vrije tijden zoveel weken vooruit.
+FYSIO_WEEKDAY = 1
+FYSIO_WEEKS = 8
+# Aanvragen uit de app: {"YYYY-MM-DD_HH:MM": {"action": "book"|"cancel", "requested_at": ...}}.
+# Een eigen bestand, zodat een lopende run (die sportbit_state.json in zijn geheel
+# terugschrijft) een net gemaakte aanvraag niet kan overschrijven.
+FYSIO_REQUESTS_FILE = "fysio_requests.json"
 
 # Huppa occurrenceUser-statussen die een échte annulering aangeven. Alleen bij
 # deze statussen (of een volledig ontbrekende occurrenceUser) beschouwen we een
@@ -119,6 +128,11 @@ class GistStateManager:
         },
         "appointments": {  # fysio: geen workout, telt niet mee in het tegoed
             "<occurrence_id>": {"date": "...", "time": "...", "title": "Fysio OREC"}
+        },
+        "fysio": {  # dinsdagtijden voor de app, zie sync_fysio
+            "updated_at": "...",
+            "slots": [{"date", "time", "end", "title", "available", "status"}],
+            "errors": {"YYYY-MM-DD_HH:MM": "waarom een aanvraag niet lukte"}
         }
     }
     """
@@ -131,6 +145,7 @@ class GistStateManager:
             "Accept": "application/vnd.github+json",
         }
         self.state = {"signed_up": {}, "cancelled": {}}
+        self.loaded = False
         self._load()
 
     def _load(self):
@@ -185,6 +200,7 @@ class GistStateManager:
                 )
             else:
                 log.info("No existing state found in Gist; starting fresh.")
+            self.loaded = True
         except Exception as e:
             log.error("Failed to load state from Gist: %s", e)
 
@@ -212,6 +228,9 @@ class GistStateManager:
 
     def _save(self):
         """Save state to Gist."""
+        if not self.loaded:
+            log.error("State niet opgeslagen: laden was mislukt, opslaan zou alles overschrijven.")
+            return
         try:
             resp = requests.patch(
                 f"https://api.github.com/gists/{self.gist_id}",
@@ -263,6 +282,22 @@ class GistStateManager:
 
     def remove_appointment(self, occurrence_id: str):
         self.state.get("appointments", {}).pop(str(occurrence_id), None)
+        self._save()
+
+    def load_fysio_requests(self) -> dict[str, dict]:
+        raw = load_gist(self.gist_id, self.token).get(FYSIO_REQUESTS_FILE)
+        return json.loads(raw) if raw else {}
+
+    def finish_fysio_requests(self, handled: dict[str, dict]):
+        """Haal uitgevoerde aanvragen weg; wat intussen in de app is gewijzigd blijft staan."""
+        if not handled:
+            return
+        current = self.load_fysio_requests()
+        left = {k: v for k, v in current.items() if handled.get(k) != v}
+        patch_gist(self.gist_id, self.token, {FYSIO_REQUESTS_FILE: json.dumps(left, indent=2)})
+
+    def save_fysio(self, fysio: dict):
+        self.state["fysio"] = fysio
         self._save()
 
     def mark_cancelled(self, occurrence_id: str, date: str, time: str, title: str):
@@ -645,6 +680,9 @@ def create_calendar_event(event: dict, date: datetime, sync_calendar: bool) -> b
         # Huppa returns "YYYY-MM-DD HH:MM" in Amsterdam time — add timezone for Google Calendar
         start_dt = datetime.fromisoformat(starts_at).replace(tzinfo=AMS)
         end_dt = start_dt + timedelta(hours=1)
+        # Een fysio-afspraak duurt korter dan een les: gebruik de echte eindtijd.
+        if is_appointment(title) and event.get("ends_at", "") > starts_at:
+            end_dt = datetime.fromisoformat(event["ends_at"]).replace(tzinfo=AMS)
 
         event_details = {
             "summary": title,
@@ -836,6 +874,160 @@ def find_event_at_time(events: list[dict], date_str: str, target_time: str) -> d
         if event.get("starts_at", "").startswith(prefix):
             return event
     return None
+
+
+def sync_fysio(client: HuppaClient, state: GistStateManager, sync_calendar: bool, dry_run: bool):
+    """Fysio op dinsdag: aanvragen uit de app uitvoeren en de tijden voor de app bewaren.
+
+    Een les waarvan het boekingsvenster nog dicht is blijft als aanvraag staan; elke
+    nachtelijke run probeert het opnieuw. Alle andere aanvragen worden afgehandeld, ook
+    als het niet lukt: dan ziet Ralph de reden in de app en als melding.
+    """
+    now = datetime.now(AMS)
+    now_str = now.strftime("%Y-%m-%d %H:%M")
+    today = now.date()
+    first = today + timedelta(days=(FYSIO_WEEKDAY - today.weekday()) % 7)
+    dates = [(first + timedelta(weeks=i)).isoformat() for i in range(FYSIO_WEEKS)]
+
+    # Zonder betrouwbaar boekingsoverzicht geen afspraken als afgezegd behandelen.
+    try:
+        booked_ids = client.get_booked_occurrence_ids()
+    except Exception as exc:
+        log.warning("Fysio: boekingsoverzicht niet beschikbaar: %s", exc)
+        booked_ids = None
+
+    def fetch(date_str: str) -> dict[str, dict]:
+        """Fysio-tijden van één dag, op tijdstip. Bij gelijke tijd wint de eigen of een vrije plek."""
+        slots: dict[str, dict] = {}
+        for event in client.get_events(date_str):
+            starts = event.get("starts_at", "")
+            if not is_appointment(event.get("name")) or starts <= now_str or starts[:10] != date_str:
+                continue
+            if event.get("id") and str(event["id"]) in (booked_ids or ()):
+                event["is_booked"] = True
+            key = f"{date_str}_{starts[11:16]}"
+            rank = (event["is_booked"], event["is_on_waitlist"], not event["is_full"])
+            if key not in slots or rank > (slots[key]["is_booked"], slots[key]["is_on_waitlist"],
+                                           not slots[key]["is_full"]):
+                slots[key] = event
+        return slots
+
+    days: dict[str, dict[str, dict]] = {}
+    for date_str in dates:
+        try:
+            days[date_str] = fetch(date_str)
+        except Exception as exc:
+            log.warning("Fysio: tijden voor %s niet opgehaald: %s", date_str, exc)
+
+    previous = state.state.get("fysio") or {}
+    errors = {k: v for k, v in (previous.get("errors") or {}).items() if k.replace("_", " ") > now_str}
+    handled: dict[str, dict] = {}
+
+    def fail(key: str, reason: str):
+        errors[key] = reason
+        notify.send_notification("Fysio niet gelukt ⚠️", f"{key.replace('_', ' ')}: {reason}")
+
+    try:
+        requests_ = {} if dry_run else state.load_fysio_requests()
+    except Exception as exc:
+        log.warning("Fysio: aanvragen niet geladen: %s", exc)
+        requests_ = {}
+
+    for key, req in sorted(requests_.items()):
+        date_str = key[:10]
+        if key.replace("_", " ") <= now_str:
+            handled[key] = req
+            if req.get("action") == "book":
+                fail(key, "het boekingsvenster ging niet op tijd open")
+            continue
+        if date_str not in days:
+            if date_str in dates:
+                continue  # ophalen mislukte: volgende run opnieuw
+            handled[key] = req
+            fail(key, "geen fysio op deze dag")
+            continue
+        event = days[date_str].get(key)
+        if req.get("action") == "cancel":
+            handled[key] = req
+            if not event or not event["is_booked"]:
+                errors.pop(key, None)
+            elif client.cancel(event):
+                errors.pop(key, None)
+                event["is_booked"] = False
+                (booked_ids or set()).discard(str(event["id"]))
+                state.remove_appointment(event["id"])
+                delete_calendar_event(str(event["id"]), sync_calendar)
+                notify.send_notification("Fysio afgemeld", f"{key.replace('_', ' ')} is afgezegd.")
+            else:
+                fail(key, "afmelden mislukt — doe het in de Huppa-app")
+            continue
+
+        if event and event["is_booked"]:
+            handled[key] = req
+            errors.pop(key, None)
+        elif not event:
+            handled[key] = req
+            fail(key, "deze tijd bestaat niet meer")
+        elif event["is_full"]:
+            handled[key] = req
+            fail(key, "deze tijd is net volgeboekt")
+        elif client.signup(event):
+            handled[key] = req
+            errors.pop(key, None)
+            event["is_booked"] = True
+            notify.send_notification("Fysio geboekt ✅", f"{event['name']} op {key.replace('_', ' om ')}")
+            if not event.get("id"):
+                # Huppa maakt de afspraak pas bij het boeken aan: haal het id op.
+                try:
+                    fresh = fetch(date_str).get(key)
+                    if fresh and fresh.get("id"):
+                        event["id"] = fresh["id"]
+                except Exception as exc:
+                    log.warning("Fysio: id van de nieuwe afspraak niet opgehaald: %s", exc)
+            if booked_ids is not None and event.get("id"):
+                booked_ids.add(str(event["id"]))
+        elif client.last_signup_error == "outside_window":
+            errors.pop(key, None)  # blijft als aanvraag staan
+        else:
+            handled[key] = req
+            fail(key, "boeken mislukt — probeer opnieuw of boek in de Huppa-app")
+
+    # Afspraken en agenda gelijktrekken, ook als er in de Huppa-app zelf is geboekt of afgezegd.
+    for date_str, slots in days.items():
+        for key, event in slots.items():
+            if not event.get("id"):
+                continue
+            eid, saved = str(event["id"]), state.is_appointment_saved(event["id"])
+            if event["is_booked"] and not saved:
+                state.save_appointment(eid, date_str, key[11:], event["name"])
+                create_calendar_event(event, now, sync_calendar)
+            elif saved and not event["is_booked"] and not event["is_on_waitlist"] and booked_ids is not None:
+                state.remove_appointment(eid)
+                delete_calendar_event(eid, sync_calendar)
+
+    out = []
+    for date_str in dates:
+        if date_str not in days:  # ophalen mislukt: laat staan wat we hadden
+            out += [s for s in previous.get("slots") or [] if s.get("date") == date_str]
+            continue
+        for key, event in sorted(days[date_str].items()):
+            out.append({
+                "date": date_str, "time": key[11:], "end": event.get("ends_at", "")[11:16],
+                "title": event["name"], "available": event["available_slots"],
+                "status": "booked" if event["is_booked"] else "waitlist" if event["is_on_waitlist"]
+                          else "full" if event["is_full"] else "free",
+            })
+    state.save_fysio({"updated_at": now.isoformat(timespec="seconds"), "slots": out, "errors": errors})
+    # Pas na het opslaan: valt de run eerder om, dan blijft de aanvraag gewoon staan.
+    state.finish_fysio_requests(handled)
+    # De log is openbaar: alleen aantallen, geen gekozen tijden.
+    log.info("Fysio: %d tijden (%s), %d aanvragen afgehandeld, %d wachten.", len(out),
+             ", ".join(f"{d}: {len(days[d])}" for d in dates if d in days),
+             len(handled), len(requests_) - len(handled))
+    sample = next((e for slots in days.values() for e in slots.values()), None)
+    if sample:
+        log.info("Fysio voorbeeld: %s", {k: sample.get(k) for k in (
+            "name", "starts_at", "ends_at", "available_slots", "credit_cost", "is_eligible_to_book")})
 
 
 def send_weekly_summary(email: str, password: str, subdomain: str):
@@ -1169,6 +1361,13 @@ def run(email: str, password: str, subdomain: str, dry_run: bool, days_ahead: in
     if state and capacity_updates:
         state.batch_update_capacity(capacity_updates)
 
+    # Fysio-tijden en aanvragen uit de app. Een fout hier mag de lessen niet raken.
+    if state:
+        try:
+            sync_fysio(client, state, sync_calendar, dry_run)
+        except Exception as exc:
+            log.warning("Fysio bijwerken mislukt: %s", exc)
+
     # Huppa-maandoverzicht (alleen lezen): abonnement, late afmeldingen,
     # no-shows en gevolgde lessen. Een fout hier mag de inschrijving niet raken.
     if state:
@@ -1209,6 +1408,7 @@ def main():
     parser.add_argument("--subdomain", "-s", help="Huppa gym subdomain (or set HUPPA_SUBDOMAIN env var)")
     parser.add_argument("--test-notification", action="store_true", help="Stuur een testnotificatie en stop")
     parser.add_argument("--weekly-summary", action="store_true", help="Stuur een weekoverzicht en stop")
+    parser.add_argument("--fysio", action="store_true", help="Alleen fysio-tijden ophalen en aanvragen uitvoeren")
     args = parser.parse_args()
 
     email = args.email or os.environ.get("HUPPA_EMAIL")
@@ -1245,6 +1445,14 @@ def main():
     dry_run = not args.live
     if dry_run:
         log.info("DRY RUN mode - no sign-ups will be made. Use --live to actually sign up.")
+
+    if args.fysio:
+        client = HuppaClient(email, password, subdomain)
+        if not state or not state.loaded or not client.login():
+            log.error("Fysio: inloggen of state laden mislukt.")
+            sys.exit(1)
+        sync_fysio(client, state, args.sync_calendar, dry_run)
+        return
 
     run(email, password, subdomain, dry_run, args.days, args.sync_calendar, state)
 

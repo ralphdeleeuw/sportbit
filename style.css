@@ -1718,6 +1718,41 @@
       padding: 12px 14px;
       margin-bottom: 14px;
     }
+    .fysio-card {
+      background: var(--surface-deep);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+    }
+    .fysio-card summary {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      min-height: 44px; padding: 10px 14px; cursor: pointer; list-style: none;
+    }
+    .fysio-card summary::-webkit-details-marker { display: none; }
+    .fysio-title { font-size: 0.85rem; font-weight: 600; }
+    .fysio-title::before { content: '▸'; display: inline-block; width: 1.2em; color: var(--muted); }
+    .fysio-card[open] .fysio-title::before { content: '▾'; }
+    .fysio-summary { font-size: 0.8rem; color: var(--muted); }
+    .fysio-day { padding: 10px 14px; border-top: 1px solid var(--border); }
+    .fysio-date { font-size: 0.85rem; margin-bottom: 8px; }
+    .fysio-date span { color: var(--muted); font-size: 0.78rem; margin-left: 4px; }
+    .fysio-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fysio-chip {
+      min-height: 40px; padding: 0 14px; border-radius: 20px;
+      font: 500 0.85rem 'DM Sans', sans-serif; font-variant-numeric: tabular-nums;
+      background: var(--surface2); border: 1px solid #3a3a3a; color: var(--text); cursor: pointer;
+    }
+    .fysio-chip.booked { color: var(--success); border-color: var(--success); background: transparent; }
+    .fysio-chip.booking, .fysio-chip.cancelling { border-style: dashed; color: var(--neutral); background: transparent; }
+    .fysio-chip:disabled { opacity: 0.6; cursor: default; }
+    .fysio-none { font-size: 0.8rem; color: var(--muted); }
+    .fysio-card > .fysio-none { padding: 4px 14px 12px; }
+    .fysio-error { font-size: 0.8rem; color: var(--accent2); margin-top: 8px; }
+    .fysio-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 14px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--muted);
+    }
+
     .month-quota-head {
       display: flex; align-items: baseline; justify-content: space-between;
     }

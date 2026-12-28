@@ -9,6 +9,11 @@ on:
     - cron: "17 3 * * *"    # vangnet
     - cron: "3 17 * * 0"    # 18:03 Amsterdam op zondag — weekoverzicht
   workflow_dispatch: # Allow manual trigger from GitHub UI
+    inputs:
+      fysio_only:
+        description: "Alleen fysio: tijden ophalen en aanvragen uit de app uitvoeren"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -49,7 +54,7 @@ jobs:
           HUPPA_PASSWORD_LAURA: ${{ secrets.HUPPA_PASSWORD_LAURA }}
           HUPPA_EMAIL_EVA: ${{ secrets.HUPPA_EMAIL_EVA }}
           HUPPA_PASSWORD_EVA: ${{ secrets.HUPPA_PASSWORD_EVA }}
-        run: python3 autosignup.py --live --sync-calendar
+        run: python3 autosignup.py --live --sync-calendar ${{ inputs.fysio_only && '--fysio' || '' }}
 
       - name: Stuur weekoverzicht
         if: github.event.schedule == '3 17 * * 0'
