@@ -135,6 +135,8 @@
         } catch(e) {}
       }
 
+      parseFysio(files);
+
       // personal_events.json
       const personalEventsFile = files['personal_events.json'];
       if (personalEventsFile) {

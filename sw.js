@@ -1,4 +1,4 @@
-const CACHE = 'sportbit-v27';
+const CACHE = 'sportbit-v28';
 const ASSETS = [
   '/sportbit/',
   '/sportbit/index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   '/sportbit/js/health.js',
   '/sportbit/js/personal.js',
   '/sportbit/js/running.js',
+  '/sportbit/js/fysio.js',
   '/sportbit/js/injuries.js',
   '/sportbit/js/homeworkout.js',
   '/sportbit/js/insights.js',

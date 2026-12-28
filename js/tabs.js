@@ -150,7 +150,8 @@
         <button class="add-event-btn" onclick="showAddEventForm()">+ Toevoegen</button>
       </div>
       <div id="addEventFormWrapper"></div>
-      ${renderMonthQuotaSummary()}`;
+      ${renderMonthQuotaSummary()}
+      ${renderFysioCard()}`;
       let main = `<div class="cards" id="upcomingCards">`;
       if (allUpcoming.length === 0) {
         main += `<div class="empty"><span class="empty-icon">📅</span>Geen aankomende events</div>`;
